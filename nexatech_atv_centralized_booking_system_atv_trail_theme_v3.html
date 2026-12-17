@@ -1,0 +1,2183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NexaTech — ATV Centralized Booking System (RBAC Prototype v3)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            forest: {
+              50: '#f0fdf4',
+              100: '#dcfce7',
+              200: '#bbf7d0',
+              500: '#22c55e',
+              600: '#16a34a',
+              700: '#15803d',
+              800: '#166534',
+              900: '#14532d',
+            },
+            navy: {
+              900: '#0f2537',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #f8fafc; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-stone-50 text-slate-900 antialiased selection:bg-forest-100 selection:text-forest-900">
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 1: PUBLIC CUSTOMER PORTAL (Default View — No Admin Access Bar)   -->
+  <!-- ===================================================================== -->
+  <div id="view-customer" class="min-h-screen flex flex-col">
+    <!-- Customer Header -->
+    <header class="bg-white/95 backdrop-blur-xs border-b border-stone-200 sticky top-0 z-30">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-navy-900 text-white font-extrabold text-lg flex items-center justify-center shadow-xs">
+            N
+          </div>
+          <div>
+            <span class="font-bold text-lg tracking-tight text-slate-900">NexaTech</span>
+            <span class="hidden sm:inline-block ml-2 text-xs font-medium text-slate-500 bg-stone-100 px-2.5 py-0.5 rounded-full">Langkawi ATV Booking</span>
+          </div>
+        </div>
+
+        <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
+          <a href="#packages-section" class="hover:text-forest-800 transition">Packages</a>
+          <a href="#how-it-works-section" class="hover:text-forest-800 transition">How it works</a>
+          <a href="#brands-section" class="hover:text-forest-800 transition">Our 4 brands</a>
+          <button onclick="navigateTo('login')" class="text-slate-600 hover:text-slate-900 font-semibold flex items-center gap-1.5 transition">
+            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+            Staff / Agent Login
+          </button>
+        </nav>
+
+        <div class="flex items-center gap-2.5">
+          <button onclick="navigateTo('login')" class="md:hidden text-xs font-semibold text-slate-600 border border-stone-300 px-3 py-2 rounded-full">
+            Login
+          </button>
+          <button onclick="openBookingModal()" class="bg-forest-800 hover:bg-forest-900 text-white font-semibold text-sm px-5 py-2.5 rounded-full shadow-xs transition">
+            Book now
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- HERO SECTION: Authentic Off-Road ATV Jungle / Muddy Trail Photo + Custom Quad SVG Fallback -->
+    <section class="relative bg-slate-950 text-white overflow-hidden">
+      <!-- Offline / Fallback Custom Rainforest + Muddy Track + Quad Bike Silhouette SVG -->
+      <svg id="hero-fallback-svg" class="absolute inset-0 w-full h-full object-cover" viewBox="0 0 1440 540" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="jungleSky" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#071a12"/>
+            <stop offset="50%" stop-color="#123824"/>
+            <stop offset="100%" stop-color="#1e4d2b"/>
+          </linearGradient>
+          <linearGradient id="mudTrail" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#451a03"/>
+            <stop offset="50%" stop-color="#78350f"/>
+            <stop offset="100%" stop-color="#92400e"/>
+          </linearGradient>
+        </defs>
+        <rect width="1440" height="540" fill="url(#jungleSky)"/>
+        <!-- Rainforest Canopy & Langkawi Hills -->
+        <path d="M0 340 Q180 170 390 280 T820 190 T1240 250 L1440 200 L1440 540 L0 540 Z" fill="#0d2b1c"/>
+        <path d="M0 400 Q260 280 540 370 T1060 290 T1440 340 L1440 540 L0 540 Z" fill="#092014"/>
+        <!-- Tropical Palm & Jungle Foliage Silhouettes -->
+        <g fill="#06170e" opacity="0.85">
+          <circle cx="1180" cy="140" r="95"/>
+          <circle cx="1270" cy="175" r="85"/>
+          <circle cx="1090" cy="180" r="75"/>
+          <circle cx="1360" cy="210" r="90"/>
+        </g>
+        <!-- Muddy Off-Road ATV Track with Tire Ruts -->
+        <path d="M520 540 C680 430, 880 395, 1440 355 L1440 540 Z" fill="url(#mudTrail)" opacity="0.85"/>
+        <path d="M610 540 C750 445, 940 415, 1440 382" stroke="#b45309" stroke-width="6" stroke-dasharray="22 14" fill="none" opacity="0.6"/>
+        <path d="M690 540 C820 458, 990 432, 1440 405" stroke="#d97706" stroke-width="4" stroke-dasharray="18 16" fill="none" opacity="0.45"/>
+        <!-- Action ATV Quad Silhouette on Right Ridge -->
+        <g transform="translate(970, 275) scale(1.35)" fill="#0f172a" stroke="#34d399" stroke-width="1.5">
+          <!-- Rear & Front Rugged Knobby Tires -->
+          <circle cx="38" cy="78" r="24" fill="#090d16" stroke="#6ee7b7" stroke-width="2.5"/>
+          <circle cx="38" cy="78" r="10" fill="#1e293b"/>
+          <circle cx="148" cy="78" r="24" fill="#090d16" stroke="#6ee7b7" stroke-width="2.5"/>
+          <circle cx="148" cy="78" r="10" fill="#1e293b"/>
+          <!-- ATV Chassis, Fenders & Handlebars -->
+          <path d="M18 56 L48 44 L95 44 L126 32 L158 46 L166 62 L124 64 L64 64 L20 62 Z" fill="#14532d" stroke="#34d399" stroke-width="2"/>
+          <!-- Rider Silhouette -->
+          <circle cx="88" cy="14" r="11" fill="#090d16" stroke="#a7f3d0" stroke-width="1.8"/>
+          <path d="M74 28 L98 26 L114 40 L96 46 L72 44 Z" fill="#064e3b" stroke="#6ee7b7" stroke-width="1.8"/>
+          <!-- Headlight Beam -->
+          <polygon points="164,48 250,32 250,72" fill="#fef08a" opacity="0.18" stroke="none"/>
+        </g>
+      </svg>
+
+      <!-- High-Resolution Off-Road ATV Action Photo (with automatic fallback to the SVG above) -->
+      <img
+        src="https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=1800&q=80"
+        onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1616423640778-28d1b53229bd?auto=format&fit=crop&w=1800&q=80'; this.onerror=function(){this.style.display='none';};"
+        alt="Off-road ATV rider splashing through Langkawi muddy jungle trail"
+        class="absolute inset-0 w-full h-full object-cover object-center opacity-55 mix-blend-luminosity"
+      />
+
+      <!-- Rich Rainforest & Mud-Trail Gradient Overlay for Crisp Text Contrast -->
+      <div class="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-emerald-950/75 to-slate-900/45"></div>
+      <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-slate-950/40"></div>
+
+      <div class="relative max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
+        <div class="max-w-2xl">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-950/80 backdrop-blur-xs border border-emerald-400/30 text-xs font-semibold text-emerald-200 mb-5 shadow-xs">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            Langkawi Off-Road Adventures Since 1993 • 22 ATVs Live Fleet
+          </div>
+          <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight mb-4 drop-shadow-xs">
+            Conquer the Langkawi jungle trails
+          </h1>
+          <p class="text-base sm:text-lg text-slate-200 mb-8 leading-relaxed">
+            Muddy rubber plantations, hidden waterfalls, and forest reserve tracks. Book any of our four ATV brands in one place and lock your slot with a 10% deposit.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-3.5 mb-9">
+            <button onclick="openBookingModal()" class="bg-forest-700 hover:bg-forest-600 text-white font-semibold px-7 py-3.5 rounded-full shadow-lg transition flex items-center gap-2">
+              <span>Book an ATV ride</span>
+              <span>→</span>
+            </button>
+            <a href="#packages-section" class="bg-white/10 hover:bg-white/20 backdrop-blur-xs text-white font-semibold px-6 py-3.5 rounded-full border border-white/25 transition">
+              Explore trail packages
+            </a>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs sm:text-sm text-emerald-100 bg-slate-950/45 backdrop-blur-xs p-3.5 rounded-2xl border border-white/10">
+            <div class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> Live slot availability</div>
+            <div class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> Instant e-ticket</div>
+            <div class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> Only 10% deposit</div>
+            <div class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> WhatsApp reminder</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Availability Search Bar -->
+    <section class="max-w-6xl mx-auto px-4 sm:px-6 -mt-8 relative z-20 w-full">
+      <div class="bg-white rounded-2xl shadow-lg border border-stone-200 p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h2 class="text-base font-bold text-slate-900">Find a free ATV slot</h2>
+          <span class="text-xs font-medium text-forest-800 bg-forest-50 px-2.5 py-1 rounded-full border border-forest-200">
+            Live calendar across all 4 brands
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3.5 items-end">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Brand</label>
+            <select id="quick-brand" class="w-full rounded-xl border border-stone-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-forest-800">
+              <option value="All brands">All brands</option>
+              <option value="TORO ATV Langkawi">TORO ATV Langkawi</option>
+              <option value="Ezzy Ride ATV">Ezzy Ride ATV</option>
+              <option value="ATV Fun Ride">ATV Fun Ride</option>
+              <option value="Extreme ATV Ride">Extreme ATV Ride</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Package</label>
+            <select id="quick-package" class="w-full rounded-xl border border-stone-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-forest-800">
+              <option value="A">A • 45 min (RM 130)</option>
+              <option value="B" selected>B • 1 hour (RM 180)</option>
+              <option value="C">C • 1.5 hours (RM 220)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Date</label>
+            <input id="quick-date" type="date" value="2027-06-12" class="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-forest-800" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">ATVs</label>
+            <select id="quick-atvs" class="w-full rounded-xl border border-stone-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-forest-800">
+              <option value="1">1 ATV</option>
+              <option value="2" selected>2 ATVs</option>
+              <option value="3">3 ATVs</option>
+              <option value="4">4 ATVs</option>
+              <option value="5">5 ATVs</option>
+              <option value="6">6 ATVs</option>
+              <option value="8">8 ATVs</option>
+              <option value="10">10 ATVs</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Time of day</label>
+            <select id="quick-timeofday" class="w-full rounded-xl border border-stone-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-forest-800">
+              <option value="All">Any time</option>
+              <option value="Morning">Morning (9am–11am)</option>
+              <option value="Midday">Midday (12pm–2pm)</option>
+              <option value="Afternoon">Afternoon (3pm–5pm)</option>
+            </select>
+          </div>
+
+          <div>
+            <button onclick="handleQuickAvailability()" class="w-full bg-forest-800 hover:bg-forest-900 text-white font-semibold text-sm py-2.5 px-4 rounded-xl shadow-xs transition">
+              Check availability
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Packages Section -->
+    <section id="packages-section" class="max-w-6xl mx-auto px-4 sm:px-6 py-14 w-full">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-2">
+        <div>
+          <h2 class="text-2xl font-bold text-slate-900">Trail Packages</h2>
+          <p class="text-sm text-slate-600 mt-1">Same price for every brand. One rider per ATV.</p>
+        </div>
+        <span class="text-xs font-medium text-slate-500">Pay only 10% deposit online • Balance at counter</span>
+      </div>
+
+      <div id="customer-packages-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Populated dynamically by JS -->
+      </div>
+    </section>
+
+    <!-- How It Works Section -->
+    <section id="how-it-works-section" class="bg-white border-y border-stone-200 py-14">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6">
+        <h2 class="text-2xl font-bold text-slate-900 mb-8">How it works</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="bg-stone-50 rounded-2xl p-6 border border-stone-200/80">
+            <div class="w-9 h-9 rounded-full bg-forest-800 text-white font-bold text-sm flex items-center justify-center mb-4">1</div>
+            <h3 class="font-bold text-base text-slate-900 mb-2">Choose your ride</h3>
+            <p class="text-sm text-slate-600 leading-relaxed">Pick a brand, a package and how many ATVs you need.</p>
+          </div>
+          <div class="bg-stone-50 rounded-2xl p-6 border border-stone-200/80">
+            <div class="w-9 h-9 rounded-full bg-forest-800 text-white font-bold text-sm flex items-center justify-center mb-4">2</div>
+            <h3 class="font-bold text-base text-slate-900 mb-2">Pick a free time slot</h3>
+            <p class="text-sm text-slate-600 leading-relaxed">You only see slots with enough ATVs left, so no double bookings.</p>
+          </div>
+          <div class="bg-stone-50 rounded-2xl p-6 border border-stone-200/80">
+            <div class="w-9 h-9 rounded-full bg-forest-800 text-white font-bold text-sm flex items-center justify-center mb-4">3</div>
+            <h3 class="font-bold text-base text-slate-900 mb-2">Pay 10% and show your e-ticket</h3>
+            <p class="text-sm text-slate-600 leading-relaxed">Your receipt arrives by WhatsApp and email, with a reminder the day before. Pay the balance at the counter.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- One Booking, Four Brands Showcase with Custom Quad SVG Icons -->
+    <section id="brands-section" class="max-w-6xl mx-auto px-4 sm:px-6 py-14 w-full">
+      <div class="mb-7">
+        <h2 class="text-2xl font-bold text-slate-900">One booking, four ATV brands</h2>
+        <p class="text-sm text-slate-600 mt-1">22 ATVs at one Langkawi start point. Choose the brand and ATV design you like.</p>
+      </div>
+
+      <div id="customer-brands-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Populated dynamically with custom quad silhouettes -->
+      </div>
+    </section>
+
+    <!-- Customer Footer -->
+    <footer class="bg-slate-900 text-slate-300 mt-auto py-10 border-t border-slate-800">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+        <div>
+          <div class="flex items-center gap-2.5 text-white font-bold text-lg mb-2">
+            <div class="w-8 h-8 rounded-lg bg-forest-800 text-white font-extrabold flex items-center justify-center">N</div>
+            <span>NexaTech</span>
+          </div>
+          <p class="text-xs text-slate-400">ATV jungle rides in Langkawi since 1993 • Jalan Ayer Hangat, 07000 Langkawi, Kedah</p>
+          <p class="text-xs text-amber-400/90 mt-1">Prototype by NexaTech Sdn. Bhd. — sample data, not a live site</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-5 text-xs">
+          <span>WhatsApp: +60 12-345 6789</span>
+          <a href="#packages-section" class="hover:text-white">Terms &amp; Deposit Policy</a>
+          <button onclick="navigateTo('login')" class="bg-slate-800 hover:bg-slate-700 text-emerald-400 font-semibold px-3.5 py-2 rounded-lg border border-slate-700 transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+            Staff / Agent Login
+          </button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 2: DEDICATED STAFF / AGENT SIGN-IN SCREEN                        -->
+  <!-- ===================================================================== -->
+  <div id="view-login" class="hidden min-h-screen bg-stone-100 flex flex-col justify-center py-10 px-4 sm:px-6">
+    <div class="max-w-md w-full mx-auto space-y-6">
+      <div>
+        <button onclick="navigateTo('customer')" class="text-xs font-semibold text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+          ← Back to Customer Website
+        </button>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-lg border border-stone-200 p-6 sm:p-8">
+        <div class="flex items-center gap-3 mb-6">
+          <div class="w-10 h-10 rounded-xl bg-navy-900 text-white font-extrabold text-xl flex items-center justify-center shadow-xs">
+            N
+          </div>
+          <div>
+            <h1 class="text-xl font-extrabold text-slate-900 leading-tight">NexaTech Portal Sign In</h1>
+            <p class="text-xs text-slate-500">Restricted access for authorized staff, owner &amp; travel agents</p>
+          </div>
+        </div>
+
+        <form onsubmit="handleManualLogin(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Email or Agent ID</label>
+            <input id="login-email" type="text" required value="owner@ezzyride.my" placeholder="e.g. owner@ezzyride.my or AG-001"
+              class="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-forest-800 focus:outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+            <input id="login-password" type="password" required value="••••••••••••"
+              class="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-forest-800 focus:outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Role</label>
+            <select id="login-role-select" class="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-forest-800 focus:outline-none">
+              <option value="owner">Owner / Admin (Full access)</option>
+              <option value="staff">Booking Staff (Operations only)</option>
+              <option value="agent">Travel Agent (Hafiz Rahman • AG-001)</option>
+            </select>
+          </div>
+
+          <button type="submit" class="w-full bg-forest-800 hover:bg-forest-900 text-white font-semibold text-sm py-3 rounded-xl shadow-sm transition">
+            Sign In
+          </button>
+        </form>
+
+        <div class="mt-6 pt-5 border-t border-stone-200">
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-amber-800 bg-amber-100 px-2 py-0.5 rounded">
+              Quick Demo Login (1-Click for Presentation)
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 mb-3">
+            Select a role below to test Role-Based Access Control (RBAC) without typing passwords:
+          </p>
+          <div class="space-y-2">
+            <button type="button" onclick="loginAsRole('owner')"
+              class="w-full p-2.5 rounded-xl border border-stone-200 hover:border-forest-700 hover:bg-forest-50/60 text-left transition flex items-center justify-between group">
+              <div>
+                <div class="text-xs font-bold text-slate-900 group-hover:text-forest-900">1. Sign in as Owner / Admin</div>
+                <div class="text-[11px] text-slate-500">Full access to all 8 tabs, pricing, fleet &amp; financial reports</div>
+              </div>
+              <span class="text-xs font-bold text-forest-800">Enter →</span>
+            </button>
+
+            <button type="button" onclick="loginAsRole('staff')"
+              class="w-full p-2.5 rounded-xl border border-stone-200 hover:border-blue-600 hover:bg-blue-50/50 text-left transition flex items-center justify-between group">
+              <div>
+                <div class="text-xs font-bold text-slate-900 group-hover:text-blue-900">2. Sign in as Booking Staff</div>
+                <div class="text-[11px] text-slate-500">Slot board &amp; check-ins only (Prices &amp; Settings locked)</div>
+              </div>
+              <span class="text-xs font-bold text-blue-700">Enter →</span>
+            </button>
+
+            <button type="button" onclick="loginAsRole('agent')"
+              class="w-full p-2.5 rounded-xl border border-stone-200 hover:border-purple-600 hover:bg-purple-50/50 text-left transition flex items-center justify-between group">
+              <div>
+                <div class="text-xs font-bold text-slate-900 group-hover:text-purple-900">3. Sign in as Travel Agent (Hafiz Rahman • AG-001)</div>
+                <div class="text-[11px] text-slate-500">Restricted portal: add &amp; view own bookings only</div>
+              </div>
+              <span class="text-xs font-bold text-purple-700">Enter →</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 3: RESTRICTED TRAVEL AGENT PORTAL (AG-001 HAFIZ RAHMAN)          -->
+  <!-- ===================================================================== -->
+  <div id="view-agent" class="hidden min-h-screen bg-stone-50 flex flex-col">
+    <header class="bg-white border-b border-stone-200 sticky top-0 z-30">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-navy-900 text-white font-extrabold text-lg flex items-center justify-center">N</div>
+          <div>
+            <div class="font-bold text-base text-slate-900 leading-tight">NexaTech Agent Portal</div>
+            <div class="text-xs text-purple-700 font-semibold">Hafiz Rahman • Code: AG-001</div>
+          </div>
+        </div>
+
+        <button onclick="logoutToCustomer()" class="px-3.5 py-2 rounded-xl border border-stone-300 hover:bg-stone-100 text-xs font-semibold text-slate-700 transition">
+          Sign Out
+        </button>
+      </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 w-full space-y-6">
+      <div class="bg-purple-50 border border-purple-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-purple-950">
+        <div>
+          <strong>Restricted Agent View (RBAC Active):</strong> You can check live slot availability across all 22 ATVs and manage bookings under <strong>AG-001</strong>. Other agents' sales, walk-in totals, and owner settings are hidden.
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white p-4 rounded-2xl border border-stone-200">
+          <div class="text-xs text-slate-500">Your Bookings (June 2027)</div>
+          <div id="agent-kpi-bookings" class="text-2xl font-extrabold text-slate-900 mt-1">12</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-stone-200">
+          <div class="text-xs text-slate-500">Your ATVs Sold (June 2027)</div>
+          <div id="agent-kpi-rides" class="text-2xl font-extrabold text-slate-900 mt-1">52</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-stone-200">
+          <div class="text-xs text-slate-500">Your Sales Total (AG-001)</div>
+          <div id="agent-kpi-sales" class="text-2xl font-extrabold text-forest-800 mt-1">RM 9,776.00</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+        <div class="lg:col-span-2 space-y-6">
+          <div class="bg-white rounded-2xl border border-stone-200 p-5">
+            <h2 class="font-bold text-base text-slate-900 mb-1">Live Slot Availability • Sat 12 Jun 2027</h2>
+            <p class="text-xs text-slate-500 mb-4">Shared capacity across all 4 brands (<span id="agent-cap-display">22</span> ATVs per slot)</p>
+            <div id="agent-live-slots" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-stone-200 overflow-hidden">
+            <div class="px-5 py-4 border-b border-stone-200 flex items-center justify-between">
+              <h2 class="font-bold text-base text-slate-900">Your Bookings Today (AG-001)</h2>
+              <span class="text-xs text-slate-500">Showing only Hafiz Rahman's bookings</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-stone-50 border-b border-stone-200 text-slate-500 font-semibold">
+                    <th class="py-3 px-4">ID &amp; Time</th>
+                    <th class="py-3 px-4">Guest Name</th>
+                    <th class="py-3 px-4">Brand &amp; Pkg</th>
+                    <th class="py-3 px-4">ATVs</th>
+                    <th class="py-3 px-4">Status</th>
+                    <th class="py-3 px-4">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="agent-own-bookings-body" class="divide-y divide-stone-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-stone-200 p-5">
+          <h3 class="font-bold text-base text-slate-900 mb-1">+ New Agent Booking</h3>
+          <p class="text-xs text-slate-500 mb-4">Automatically tagged with code <strong>AG-001</strong></p>
+
+          <form onsubmit="handleAgentCreateBooking(event)" class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Brand</label>
+              <select id="ag-brand" class="w-full rounded-xl border border-stone-300 px-3 py-2 text-xs bg-white">
+                <option value="TORO ATV Langkawi">TORO ATV Langkawi</option>
+                <option value="Ezzy Ride ATV">Ezzy Ride ATV</option>
+                <option value="ATV Fun Ride">ATV Fun Ride</option>
+                <option value="Extreme ATV Ride">Extreme ATV Ride</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Package</label>
+                <select id="ag-pkg" class="w-full rounded-xl border border-stone-300 px-2.5 py-2 text-xs bg-white">
+                  <option value="A">Package A (RM 130)</option>
+                  <option value="B">Package B (RM 180)</option>
+                  <option value="C" selected>Package C (RM 220)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">ATVs</label>
+                <input id="ag-atvs" type="number" min="1" max="22" value="2" required class="w-full rounded-xl border border-stone-300 px-3 py-1.5 text-xs" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Time Slot</label>
+              <select id="ag-slot" class="w-full rounded-xl border border-stone-300 px-3 py-2 text-xs bg-white"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Tourist Name</label>
+              <input id="ag-cust-name" type="text" required placeholder="e.g. Tan Wei Ming" class="w-full rounded-xl border border-stone-300 px-3 py-2 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Tourist WhatsApp</label>
+              <input id="ag-cust-phone" type="text" required value="+60 12-881 9920" class="w-full rounded-xl border border-stone-300 px-3 py-2 text-xs" />
+            </div>
+            <button type="submit" class="w-full bg-forest-800 hover:bg-forest-900 text-white font-semibold text-xs py-2.5 rounded-xl transition">
+              Confirm &amp; Lock Slot
+            </button>
+          </form>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 4: BACK OFFICE DASHBOARD (OWNER & BOOKING STAFF)                 -->
+  <!-- ===================================================================== -->
+  <div id="view-backoffice" class="hidden min-h-screen flex flex-col lg:flex-row">
+    <aside class="w-full lg:w-64 bg-white border-b lg:border-b-0 lg:border-r border-stone-200 flex flex-col shrink-0">
+      <div class="p-5 border-b border-stone-200 flex items-center justify-between lg:justify-start gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-navy-900 text-white font-extrabold text-lg flex items-center justify-center">N</div>
+          <div>
+            <div class="font-bold text-base text-slate-900 leading-tight">NexaTech</div>
+            <div class="text-xs font-medium text-forest-800">Back office</div>
+          </div>
+        </div>
+        <button onclick="logoutToCustomer()" class="lg:hidden text-xs font-semibold text-rose-600 border border-rose-200 bg-rose-50 px-3 py-1.5 rounded-lg">
+          Sign Out
+        </button>
+      </div>
+
+      <nav id="bo-nav" class="flex lg:flex-col overflow-x-auto lg:overflow-visible p-3 gap-1.5 text-sm font-medium">
+        <button onclick="switchBoTab('today')" data-tab="today" class="bo-tab-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl whitespace-nowrap bg-forest-50 text-forest-800 font-semibold">
+          <span>📋</span> Today
+        </button>
+        <button onclick="switchBoTab('calendar')" data-tab="calendar" class="bo-tab-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl whitespace-nowrap text-slate-600 hover:bg-stone-100">
+          <span>📅</span> Calendar
+        </button>
+        <button onclick="switchBoTab('bookings')" data-tab="bookings" class="bo-tab-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl whitespace-nowrap text-slate-600 hover:bg-stone-100">
+          <span>🎫</span> Bookings
+        </button>
+        <button onclick="switchBoTab('agents')" data-tab="agents" class="bo-tab-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl whitespace-nowrap text-slate-600 hover:bg-stone-100">
+          <span>🤝</span> Agents
+        </button>
+        <button onclick="switchBoTab('customers')" data-tab="customers" class="bo-tab-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl whitespace-nowrap text-slate-600 hover:bg-stone-100">
+          <span>👥</span> Customers
+        </button>
+        <button onclick="switchBoTab('reports')" data-tab="reports" class="bo-tab-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl whitespace-nowrap text-slate-600 hover:bg-stone-100">
+          <span>📊</span> Sales reports
+        </button>
+        <button onclick="switchBoTab('packages')" data-tab="packages" class="bo-tab-btn flex items-center justify-between px-3.5 py-2.5 rounded-xl whitespace-nowrap text-slate-600 hover:bg-stone-100">
+          <span class="flex items-center gap-3"><span>🏷️</span> Packages and prices</span>
+          <span class="owner-lock-icon hidden text-xs text-amber-600" title="Owner Only">🔒</span>
+        </button>
+        <button onclick="switchBoTab('settings')" data-tab="settings" class="bo-tab-btn flex items-center justify-between px-3.5 py-2.5 rounded-xl whitespace-nowrap text-slate-600 hover:bg-stone-100">
+          <span class="flex items-center gap-3"><span>⚙️</span> Settings</span>
+          <span class="owner-lock-icon hidden text-xs text-amber-600" title="Owner Only">🔒</span>
+        </button>
+      </nav>
+
+      <div class="hidden lg:block mt-auto p-4 border-t border-stone-200 bg-stone-50/70 space-y-3">
+        <div class="flex items-center gap-2.5">
+          <div id="bo-role-avatar" class="w-8 h-8 rounded-full bg-forest-800 text-white font-bold text-xs flex items-center justify-center">OW</div>
+          <div>
+            <div class="text-xs font-bold text-slate-900">Langkawi Operator</div>
+            <div id="bo-role-indicator" class="text-[11px] font-semibold text-forest-800">Signed in as Owner</div>
+          </div>
+        </div>
+        <button onclick="logoutToCustomer()" class="w-full py-2 px-3 rounded-xl border border-stone-300 bg-white hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 text-xs font-semibold text-slate-700 transition">
+          ← Sign Out to Website
+        </button>
+      </div>
+    </aside>
+
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+
+      <!-- TAB 1: TODAY -->
+      <section id="bo-tab-today" class="bo-tab-panel space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2.5">
+              <h1 class="text-2xl font-bold text-slate-900">Today • Sat 12 Jun 2027</h1>
+              <span class="text-xs font-semibold bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full">Sample data</span>
+            </div>
+            <p class="text-sm text-slate-500 mt-0.5">All four brands • <span id="today-total-cap">22</span> active ATVs shared across 8 daily slots</p>
+          </div>
+          <input id="today-search" oninput="renderTodayTab()" type="text" placeholder="Search booking ID, name or phone..." class="rounded-xl border border-stone-300 px-3.5 py-2 text-sm bg-white w-60 focus:ring-2 focus:ring-forest-800 focus:outline-none" />
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white p-4 rounded-2xl border border-stone-200 shadow-2xs">
+            <div class="text-xs font-medium text-slate-500">Bookings today</div>
+            <div id="kpi-bookings-today" class="text-2xl font-extrabold text-slate-900 mt-1">17</div>
+            <div class="text-[11px] text-forest-800 font-medium mt-1">All channels combined</div>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-stone-200 shadow-2xs">
+            <div class="text-xs font-medium text-slate-500">ATV rides booked</div>
+            <div id="kpi-rides-today" class="text-2xl font-extrabold text-slate-900 mt-1">121</div>
+            <div class="text-[11px] text-slate-500 mt-1">Out of <span id="kpi-max-daily">176</span> daily capacity</div>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-stone-200 shadow-2xs">
+            <div class="text-xs font-medium text-slate-500">Full slots</div>
+            <div id="kpi-full-slots" class="text-2xl font-extrabold text-rose-600 mt-1">2 of 8</div>
+            <div id="kpi-full-slots-note" class="text-[11px] text-slate-500 mt-1 truncate">10:00 am &amp; 3:00 pm blocked</div>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-stone-200 shadow-2xs">
+            <div class="text-xs font-medium text-slate-500">Reminder not confirmed</div>
+            <div id="kpi-unconfirmed" class="text-2xl font-extrabold text-amber-600 mt-1">3</div>
+            <div class="text-[11px] text-slate-500 mt-1">Follow up to prevent no-shows</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
+          <div class="xl:col-span-2 bg-white rounded-2xl border border-stone-200 shadow-2xs overflow-hidden">
+            <div class="px-5 py-4 border-b border-stone-200 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="font-bold text-base text-slate-900">Live Slot Board</h2>
+                <p class="text-xs text-slate-500">Website, Agent, Walk-in &amp; WhatsApp bookings update the same calendar</p>
+              </div>
+              <div class="flex flex-wrap gap-1.5 text-[11px] font-semibold">
+                <span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">Website</span>
+                <span class="px-2 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200">Agent</span>
+                <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">Walk-in</span>
+                <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">WhatsApp</span>
+              </div>
+            </div>
+            <div id="slot-board-rows" class="divide-y divide-stone-100"></div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-stone-200 shadow-2xs p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="font-bold text-base text-slate-900">+ Add booking</h2>
+              <span class="text-[11px] font-semibold text-forest-800 bg-forest-50 px-2 py-0.5 rounded">Instant block</span>
+            </div>
+            <p class="text-xs text-slate-500 mb-4">Record walk-in, WhatsApp, or phone agent bookings into the live calendar.</p>
+
+            <form onsubmit="handleStaffAddBooking(event)" class="space-y-3.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Channel</label>
+                <div class="grid grid-cols-3 gap-1.5 text-xs font-semibold">
+                  <label class="cursor-pointer">
+                    <input type="radio" name="staff-channel" value="Walk-in" checked class="peer hidden" />
+                    <div class="peer-checked:bg-forest-800 peer-checked:text-white bg-stone-100 text-slate-700 py-2 rounded-lg text-center transition">Walk-in</div>
+                  </label>
+                  <label class="cursor-pointer">
+                    <input type="radio" name="staff-channel" value="WhatsApp" class="peer hidden" />
+                    <div class="peer-checked:bg-forest-800 peer-checked:text-white bg-stone-100 text-slate-700 py-2 rounded-lg text-center transition">WhatsApp</div>
+                  </label>
+                  <label class="cursor-pointer">
+                    <input type="radio" name="staff-channel" value="Agent" class="peer hidden" />
+                    <div class="peer-checked:bg-forest-800 peer-checked:text-white bg-stone-100 text-slate-700 py-2 rounded-lg text-center transition">Agent</div>
+                  </label>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Brand</label>
+                  <select id="staff-brand" class="w-full rounded-xl border border-stone-300 px-2.5 py-2 text-xs bg-white">
+                    <option value="TORO ATV Langkawi">TORO ATV Langkawi</option>
+                    <option value="Ezzy Ride ATV">Ezzy Ride ATV</option>
+                    <option value="ATV Fun Ride">ATV Fun Ride</option>
+                    <option value="Extreme ATV Ride">Extreme ATV Ride</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Package</label>
+                  <select id="staff-package" class="w-full rounded-xl border border-stone-300 px-2.5 py-2 text-xs bg-white">
+                    <option value="A">Package A (RM 130)</option>
+                    <option value="B">Package B (RM 180)</option>
+                    <option value="C" selected>Package C (RM 220)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Time slot</label>
+                  <select id="staff-slot" class="w-full rounded-xl border border-stone-300 px-2.5 py-2 text-xs bg-white"></select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">ATVs</label>
+                  <input id="staff-atvs" type="number" min="1" max="22" value="3" required class="w-full rounded-xl border border-stone-300 px-3 py-1.5 text-xs" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Customer name</label>
+                <input id="staff-name" type="text" required placeholder="e.g. Farhan Zulkifli" class="w-full rounded-xl border border-stone-300 px-3 py-2 text-xs" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">WhatsApp number</label>
+                <input id="staff-phone" type="text" required value="+60 13-442 8890" class="w-full rounded-xl border border-stone-300 px-3 py-2 text-xs" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Payment</label>
+                <select id="staff-payment" class="w-full rounded-xl border border-stone-300 px-2.5 py-2 text-xs bg-white">
+                  <option value="Paid in full">Paid in full at the counter</option>
+                  <option value="Deposit paid">10% deposit paid</option>
+                  <option value="Pay at counter">Not paid yet (Pay at counter)</option>
+                </select>
+              </div>
+
+              <button type="submit" class="w-full bg-forest-800 hover:bg-forest-900 text-white font-semibold text-xs py-2.5 px-4 rounded-xl shadow-xs transition">
+                Save and block slot
+              </button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: CALENDAR -->
+      <section id="bo-tab-calendar" class="bo-tab-panel hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h1 class="text-2xl font-bold text-slate-900">Calendar • June 2027</h1>
+            <p class="text-sm text-slate-500">ATV rides booked each day, out of <span id="cal-daily-max">176</span> (<span id="cal-atv-count">22</span> ATVs × 8 slots)</p>
+          </div>
+          <button onclick="toggleBlockSelectedDate()" id="btn-block-date" class="px-4 py-2 rounded-xl border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition self-start">
+            Block selected date
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
+          <div class="xl:col-span-2 bg-white rounded-2xl border border-stone-200 p-5 shadow-2xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div class="font-bold text-base text-slate-900">June 2027</div>
+              <div class="flex items-center gap-3 text-xs text-slate-600">
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-300"></span> Quiet (&lt;40%)</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-forest-600"></span> Busy (40–75%)</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-forest-900"></span> Almost full (&gt;75%)</span>
+              </div>
+            </div>
+            <div class="grid grid-cols-7 gap-2 text-center text-xs font-semibold text-slate-400 mb-2">
+              <div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div>
+            </div>
+            <div id="calendar-month-grid" class="grid grid-cols-7 gap-2"></div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-stone-200 p-5 shadow-2xs space-y-4">
+            <div>
+              <div class="flex items-center justify-between">
+                <h3 id="cal-side-title" class="text-lg font-bold text-slate-900">Sat 12 June</h3>
+                <span id="cal-side-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-forest-50 text-forest-800">Today</span>
+              </div>
+              <p id="cal-side-subtitle" class="text-xs text-slate-500 mt-1">121 of 176 rides booked</p>
+            </div>
+            <div id="cal-side-slots" class="space-y-2.5"></div>
+            <button onclick="switchBoTab('today')" class="w-full bg-forest-800 hover:bg-forest-900 text-white font-semibold text-xs py-2.5 rounded-xl transition">
+              Open day slot board
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: BOOKINGS -->
+      <section id="bo-tab-bookings" class="bo-tab-panel hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h1 class="text-2xl font-bold text-slate-900">Bookings</h1>
+            <p class="text-sm text-slate-500">Every booking from every channel on Sat 12 Jun 2027</p>
+          </div>
+          <button onclick="switchBoTab('today')" class="bg-forest-800 hover:bg-forest-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xs self-start">
+            + Add booking
+          </button>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-stone-200 flex flex-wrap items-center gap-3">
+          <input id="bookings-search" oninput="renderBookingsTab()" type="text" placeholder="Search booking ID, name or phone..." class="rounded-xl border border-stone-300 px-3.5 py-2 text-xs w-60" />
+          <select id="bookings-channel-filter" onchange="renderBookingsTab()" class="rounded-xl border border-stone-300 px-3 py-2 text-xs bg-white">
+            <option value="All">All channels</option>
+            <option value="Website">Website</option>
+            <option value="Agent">Agent</option>
+            <option value="Walk-in">Walk-in</option>
+            <option value="WhatsApp">WhatsApp</option>
+          </select>
+          <select id="bookings-status-filter" onchange="renderBookingsTab()" class="rounded-xl border border-stone-300 px-3 py-2 text-xs bg-white">
+            <option value="All">All statuses</option>
+            <option value="Confirmed">Confirmed</option>
+            <option value="Checked in">Checked in</option>
+            <option value="Reminder not confirmed">Reminder not confirmed</option>
+            <option value="No-show">No-show</option>
+            <option value="Cancelled">Cancelled</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
+          <div class="xl:col-span-2 bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-2xs">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-stone-50 border-b border-stone-200 text-slate-500 font-semibold">
+                    <th class="py-3 px-4">Time &amp; ID</th>
+                    <th class="py-3 px-4">Customer</th>
+                    <th class="py-3 px-4">Package</th>
+                    <th class="py-3 px-4">ATVs</th>
+                    <th class="py-3 px-4">Channel</th>
+                    <th class="py-3 px-4">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="bookings-table-body" class="divide-y divide-stone-100"></tbody>
+              </table>
+            </div>
+          </div>
+          <div id="booking-detail-card" class="bg-white rounded-2xl border border-stone-200 p-5 shadow-2xs"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: AGENTS -->
+      <section id="bo-tab-agents" class="bo-tab-panel hidden space-y-6">
+        <div>
+          <h1 class="text-2xl font-bold text-slate-900">Agents</h1>
+          <p class="text-sm text-slate-500">Agents book on their phones into the same calendar, so no agent booking is missed</p>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white p-4 rounded-2xl border border-stone-200">
+            <div class="text-xs text-slate-500">Active agents</div>
+            <div id="kpi-active-agents" class="text-2xl font-extrabold text-slate-900 mt-1">5 of 6</div>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-stone-200">
+            <div class="text-xs text-slate-500">Agent bookings, June</div>
+            <div class="text-2xl font-extrabold text-slate-900 mt-1">42</div>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-stone-200">
+            <div class="text-xs text-slate-500">Rides sold by agents</div>
+            <div class="text-2xl font-extrabold text-slate-900 mt-1">180</div>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-stone-200">
+            <div class="text-xs text-slate-500">Agent sales, June</div>
+            <div class="text-2xl font-extrabold text-forest-800 mt-1">RM 33,840.00</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
+          <div class="xl:col-span-2 bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-2xs">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-stone-50 border-b border-stone-200 text-slate-500 font-semibold">
+                    <th class="py-3 px-4">Agent</th>
+                    <th class="py-3 px-4">Code</th>
+                    <th class="py-3 px-4">Bookings</th>
+                    <th class="py-3 px-4">Rides</th>
+                    <th class="py-3 px-4">Sales (RM)</th>
+                    <th class="py-3 px-4">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="agents-table-body" class="divide-y divide-stone-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-stone-200 p-5 shadow-2xs">
+            <h3 class="font-bold text-base text-slate-900 mb-1">+ Add agent</h3>
+            <p class="text-xs text-slate-500 mb-4">Agents see only their own bookings and sales.</p>
+            <form onsubmit="handleAddAgent(event)" class="space-y-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Agent or company name</label>
+                <input id="new-agent-name" type="text" required placeholder="e.g. Langkawi Island Tours" class="w-full rounded-xl border border-stone-300 px-3 py-2 text-xs" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">WhatsApp number</label>
+                <input id="new-agent-phone" type="text" required value="+60 19-554 2109" class="w-full rounded-xl border border-stone-300 px-3 py-2 text-xs" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Agent code (Auto-generated)</label>
+                <input id="new-agent-code" type="text" readonly value="AG-007" class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-mono font-bold text-slate-700" />
+              </div>
+              <button type="submit" class="w-full bg-forest-800 hover:bg-forest-900 text-white font-semibold text-xs py-2.5 rounded-xl transition">
+                Create agent and send login link
+              </button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: CUSTOMERS -->
+      <section id="bo-tab-customers" class="bo-tab-panel hidden space-y-6">
+        <div>
+          <h1 class="text-2xl font-bold text-slate-900">Customers</h1>
+          <p class="text-sm text-slate-500">Past customers kept for repeat-booking promotions</p>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
+          <div class="xl:col-span-2 bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-2xs">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-stone-50 border-b border-stone-200 text-slate-500 font-semibold">
+                    <th class="py-3 px-4">Name</th>
+                    <th class="py-3 px-4">From</th>
+                    <th class="py-3 px-4">Rides</th>
+                    <th class="py-3 px-4">Last ride</th>
+                    <th class="py-3 px-4">Spent (RM)</th>
+                    <th class="py-3 px-4">Promotions</th>
+                  </tr>
+                </thead>
+                <tbody id="customers-table-body" class="divide-y divide-stone-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-stone-200 p-5 shadow-2xs space-y-3.5">
+            <h3 class="font-bold text-base text-slate-900">Send a promotion</h3>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Message template</label>
+              <textarea id="promo-msg-input" oninput="updatePromoPreview()" rows="4" class="w-full rounded-xl border border-stone-300 p-3 text-xs leading-relaxed">Hi {name}, thanks for riding with us in Langkawi! Enjoy 15% off Package C on your next visit. Book your ride here: nexatech.my/langkawi</textarea>
+            </div>
+            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-950">
+              <div class="text-[10px] font-bold uppercase text-emerald-800 mb-1">Live WhatsApp Preview (Mei Ling T.)</div>
+              <p id="promo-live-preview" class="leading-relaxed">Hi Mei Ling, thanks for riding with us in Langkawi! Enjoy 15% off Package C on your next visit. Book your ride here: nexatech.my/langkawi</p>
+            </div>
+            <button onclick="showToast('Promotion queued for 248 opted-in customers via WhatsApp!')" class="w-full bg-forest-800 hover:bg-forest-900 text-white font-semibold text-xs py-2.5 rounded-xl transition">
+              Send promotion campaign
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: SALES REPORTS -->
+      <section id="bo-tab-reports" class="bo-tab-panel hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h1 class="text-2xl font-bold text-slate-900">Month-end sales report</h1>
+            <p class="text-sm text-slate-500">Website, agent, walk-in and WhatsApp sales combined in one report (June 2027)</p>
+          </div>
+          <button onclick="exportReportCsv()" class="bg-forest-800 hover:bg-forest-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xs self-start">
+            Export to spreadsheet (.xlsx / .csv)
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white p-4 rounded-2xl border border-stone-200">
+            <div class="text-xs text-slate-500">Total sales (June 2027)</div>
+            <div class="text-2xl font-extrabold text-slate-900 mt-1">RM 112,800.00</div>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-stone-200">
+            <div class="text-xs text-slate-500">ATV rides sold</div>
+            <div class="text-2xl font-extrabold text-slate-900 mt-1">600</div>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-stone-200">
+            <div class="text-xs text-slate-500">Online deposits collected</div>
+            <div class="text-2xl font-extrabold text-forest-800 mt-1">RM 6,016.00</div>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-stone-200">
+            <div class="text-xs text-slate-500">No-shows</div>
+            <div class="text-2xl font-extrabold text-amber-600 mt-1">12 <span class="text-xs font-normal text-slate-500">(2.0% of rides)</span></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-white rounded-2xl border border-stone-200 p-5 space-y-4">
+            <h2 class="font-bold text-base text-slate-900">Sales by package</h2>
+            <div class="space-y-3 text-xs">
+              <div>
+                <div class="flex justify-between font-semibold mb-1"><span>Package C • 1.5 hours (Best seller)</span><span>270 rides • RM 59,400.00</span></div>
+                <div class="w-full bg-stone-100 h-2.5 rounded-full overflow-hidden"><div class="bg-forest-800 h-2.5 rounded-full" style="width: 45%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between font-semibold mb-1"><span>Package B • 1 hour</span><span>210 rides • RM 37,800.00</span></div>
+                <div class="w-full bg-stone-100 h-2.5 rounded-full overflow-hidden"><div class="bg-forest-600 h-2.5 rounded-full" style="width: 35%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between font-semibold mb-1"><span>Package A • 45 minutes</span><span>120 rides • RM 15,600.00</span></div>
+                <div class="w-full bg-stone-100 h-2.5 rounded-full overflow-hidden"><div class="bg-emerald-400 h-2.5 rounded-full" style="width: 20%"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-stone-200 p-5 space-y-4">
+            <h2 class="font-bold text-base text-slate-900">Sales by channel</h2>
+            <div class="space-y-3 text-xs">
+              <div>
+                <div class="flex justify-between font-semibold mb-1"><span>Website</span><span>260 rides • RM 48,880.00</span></div>
+                <div class="w-full bg-stone-100 h-2.5 rounded-full overflow-hidden"><div class="bg-blue-600 h-2.5 rounded-full" style="width: 43.3%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between font-semibold mb-1"><span>Agents</span><span>180 rides • RM 33,840.00</span></div>
+                <div class="w-full bg-stone-100 h-2.5 rounded-full overflow-hidden"><div class="bg-purple-600 h-2.5 rounded-full" style="width: 30%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between font-semibold mb-1"><span>Walk-in</span><span>100 rides • RM 18,800.00</span></div>
+                <div class="w-full bg-stone-100 h-2.5 rounded-full overflow-hidden"><div class="bg-emerald-600 h-2.5 rounded-full" style="width: 16.7%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between font-semibold mb-1"><span>WhatsApp</span><span>60 rides • RM 11,280.00</span></div>
+                <div class="w-full bg-stone-100 h-2.5 rounded-full overflow-hidden"><div class="bg-amber-500 h-2.5 rounded-full" style="width: 10%"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 7: PACKAGES AND PRICES (OWNER ONLY) -->
+      <section id="bo-tab-packages" class="bo-tab-panel hidden space-y-6">
+        <div id="packages-restricted-view" class="hidden bg-white rounded-2xl border border-amber-200 p-8 text-center max-w-lg mx-auto my-8 shadow-xs space-y-3">
+          <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-700 mx-auto flex items-center justify-center text-xl">🔒</div>
+          <h2 class="text-lg font-bold text-slate-900">Access Restricted: Owner Privileges Required</h2>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            In accordance with system access controls, <strong>Booking Staff</strong> accounts can manage daily slots and bookings but cannot modify package prices or deposit rules.
+          </p>
+          <button onclick="loginAsRole('owner')" class="px-4 py-2 rounded-xl bg-forest-800 text-white text-xs font-semibold hover:bg-forest-900 transition">
+            Switch to Owner Account to Edit
+          </button>
+        </div>
+
+        <div id="packages-owner-view" class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="text-2xl font-bold text-slate-900">Packages and prices</h1>
+              <p class="text-sm text-slate-500">The same prices apply to all four brands. Changes show on the Customer Portal straight away.</p>
+            </div>
+            <button onclick="savePackageEdits()" class="bg-forest-800 hover:bg-forest-900 text-white text-xs font-semibold px-5 py-2.5 rounded-xl shadow-xs self-start">
+              Save changes
+            </button>
+          </div>
+          <div id="bo-packages-editor" class="grid grid-cols-1 md:grid-cols-3 gap-5"></div>
+        </div>
+      </section>
+
+      <!-- TAB 8: SETTINGS (OWNER ONLY) -->
+      <section id="bo-tab-settings" class="bo-tab-panel hidden space-y-6">
+        <div id="settings-restricted-view" class="hidden bg-white rounded-2xl border border-amber-200 p-8 text-center max-w-lg mx-auto my-8 shadow-xs space-y-3">
+          <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-700 mx-auto flex items-center justify-center text-xl">🔒</div>
+          <h2 class="text-lg font-bold text-slate-900">Access Restricted: Owner Privileges Required</h2>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Only the <strong>Owner / Admin</strong> account can modify ATV fleet maintenance counts, FPX payment gateway credentials, and nightly database backups.
+          </p>
+          <button onclick="loginAsRole('owner')" class="px-4 py-2 rounded-xl bg-forest-800 text-white text-xs font-semibold hover:bg-forest-900 transition">
+            Switch to Owner Account to Edit
+          </button>
+        </div>
+
+        <div id="settings-owner-view" class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="text-2xl font-bold text-slate-900">Settings</h1>
+              <p class="text-sm text-slate-500">Manage ATV fleet maintenance, automated reminders, and local FPX gateway.</p>
+            </div>
+            <button onclick="showToast('All system settings saved!')" class="bg-forest-800 hover:bg-forest-900 text-white text-xs font-semibold px-5 py-2.5 rounded-xl shadow-xs self-start">
+              Save changes
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-2xl border border-stone-200 p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="font-bold text-base text-slate-900">Brands and ATV fleet</h3>
+                <span class="text-xs font-bold bg-forest-50 text-forest-800 px-2.5 py-1 rounded-full">
+                  <span id="settings-active-atvs">22</span> of 22 active
+                </span>
+              </div>
+              <table class="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr class="border-b border-stone-200 text-slate-500">
+                    <th class="py-2">Brand</th>
+                    <th class="py-2">Total ATVs</th>
+                    <th class="py-2">In maintenance</th>
+                  </tr>
+                </thead>
+                <tbody id="settings-fleet-body" class="divide-y divide-stone-100"></tbody>
+              </table>
+              <p class="text-[11px] text-slate-500">
+                An ATV marked "in maintenance" is immediately subtracted from every slot capacity across the website and slot board.
+              </p>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-stone-200 p-5 space-y-3.5">
+              <h3 class="font-bold text-base text-slate-900">Receipts, reminders &amp; FPX Gateway</h3>
+              <label class="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer">
+                <input type="checkbox" checked class="rounded text-forest-800" />
+                <span>Send receipt &amp; e-ticket by WhatsApp and Email automatically</span>
+              </label>
+              <label class="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer">
+                <input type="checkbox" checked class="rounded text-forest-800" />
+                <span>Send 24-hour reminder asking customer to reply to confirm</span>
+              </label>
+              <div class="p-3.5 rounded-xl bg-forest-50 border border-forest-200 mt-2">
+                <div class="font-bold text-xs text-forest-900">FPX Online Banking Gateway (Active)</div>
+                <div class="text-xs text-forest-800 mt-0.5">FPX, DuitNow QR, Touch 'n Go eWallet (Replaces Checkfront &amp; PayPal)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 4-STEP CUSTOMER BOOKING MODAL                                         -->
+  <!-- ===================================================================== -->
+  <div id="booking-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl border border-stone-200 w-full max-w-xl overflow-hidden my-auto">
+      <div class="px-6 py-4 bg-stone-50 border-b border-stone-200 flex items-center justify-between">
+        <div>
+          <span id="modal-step-label" class="text-xs font-bold uppercase tracking-wider text-forest-800">Step 1 of 4</span>
+          <h3 id="modal-step-title" class="text-lg font-bold text-slate-900">Book your ride — Choose your ride</h3>
+        </div>
+        <button onclick="closeBookingModal()" class="w-8 h-8 rounded-lg hover:bg-stone-200 text-slate-500 flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <div class="w-full bg-stone-100 h-1.5">
+        <div id="modal-progress-bar" class="bg-forest-800 h-1.5 transition-all duration-300" style="width: 25%"></div>
+      </div>
+
+      <div class="p-6 max-h-[75vh] overflow-y-auto custom-scroll">
+        <!-- STEP 1 -->
+        <div id="booking-step-1" class="space-y-5">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">1. Select ATV Brand</label>
+            <div id="modal-brand-options" class="grid grid-cols-2 gap-2.5"></div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">2. Select Package</label>
+            <div id="modal-package-options" class="space-y-2.5"></div>
+          </div>
+          <div class="bg-stone-50 rounded-xl p-4 border border-stone-200 flex items-center justify-between">
+            <div>
+              <div class="font-bold text-sm text-slate-900">Number of ATVs</div>
+              <div class="text-xs text-slate-500">One rider per ATV</div>
+            </div>
+            <div class="flex items-center gap-3">
+              <button type="button" onclick="adjustModalAtvs(-1)" class="w-9 h-9 rounded-xl bg-white border border-stone-300 font-bold text-lg hover:bg-stone-100">−</button>
+              <span id="modal-atv-count" class="w-8 text-center font-extrabold text-lg">2</span>
+              <button type="button" onclick="adjustModalAtvs(1)" class="w-9 h-9 rounded-xl bg-white border border-stone-300 font-bold text-lg hover:bg-stone-100">+</button>
+            </div>
+          </div>
+          <div class="bg-forest-50 border border-forest-200 rounded-xl p-4 flex items-center justify-between">
+            <div>
+              <div class="text-xs text-forest-900 font-medium">Total ride price</div>
+              <div id="modal-total-price" class="text-xl font-extrabold text-slate-900">RM 360.00</div>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-forest-900 font-medium">10% Deposit due today</div>
+              <div id="modal-deposit-price" class="text-xl font-extrabold text-forest-800">RM 36.00</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 2 -->
+        <div id="booking-step-2" class="hidden space-y-4">
+          <div class="flex items-center justify-between bg-stone-50 p-3.5 rounded-xl border border-stone-200">
+            <div>
+              <div class="text-xs text-slate-500">Selected Date</div>
+              <div class="font-bold text-sm text-slate-900" id="modal-display-date">Sat, 12 Jun 2027</div>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-slate-500">Required Capacity</div>
+              <div class="font-bold text-sm text-forest-800"><span id="modal-req-atvs">2</span> ATVs needed</div>
+            </div>
+          </div>
+          <div id="modal-slots-grid" class="grid grid-cols-2 gap-3"></div>
+        </div>
+
+        <!-- STEP 3 -->
+        <div id="booking-step-3" class="hidden space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name *</label>
+              <input id="cust-name" type="text" placeholder="e.g. Amirul Hakim" class="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">WhatsApp Number *</label>
+              <input id="cust-phone" type="text" placeholder="+60 12-987 6543" class="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Country</label>
+              <input id="cust-country" type="text" value="Malaysia" class="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Agent Referral Code (Optional)</label>
+              <input id="cust-agent-code" type="text" placeholder="e.g. AG-001" class="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm uppercase" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Local Payment Method (10% Deposit)</label>
+            <div class="grid grid-cols-3 gap-2 text-xs font-semibold">
+              <div class="border-2 border-forest-800 bg-forest-50 text-forest-900 rounded-xl p-2.5 text-center">FPX Online Banking</div>
+              <div class="border border-stone-200 rounded-xl p-2.5 text-center text-slate-700">DuitNow QR</div>
+              <div class="border border-stone-200 rounded-xl p-2.5 text-center text-slate-700">Card / eWallet</div>
+            </div>
+          </div>
+          <label class="flex items-start gap-2.5 text-xs text-slate-600 bg-stone-50 p-3 rounded-xl border border-stone-200 cursor-pointer">
+            <input id="cust-promo-optin" type="checkbox" checked class="mt-0.5 rounded text-forest-800" />
+            <span>Send me WhatsApp ride reminders 24 hours before my slot and occasional repeat-rider offers.</span>
+          </label>
+        </div>
+
+        <!-- STEP 4 -->
+        <div id="booking-step-4" class="hidden space-y-4">
+          <div class="bg-forest-800 text-white rounded-2xl p-5 text-center shadow-md">
+            <div class="w-11 h-11 rounded-full bg-white/20 mx-auto flex items-center justify-center text-xl font-bold mb-2">✓</div>
+            <div class="text-xs uppercase tracking-widest text-emerald-200 font-semibold">Booking Confirmed &amp; Slot Blocked</div>
+            <h4 class="text-2xl font-extrabold mt-1" id="ticket-id">#1058</h4>
+            <p class="text-xs text-emerald-100 mt-1">Instant e-ticket sent to WhatsApp &amp; Email</p>
+          </div>
+          <div class="bg-stone-50 rounded-2xl p-4 border border-stone-200 space-y-2.5 text-sm">
+            <div class="flex justify-between"><span class="text-slate-500">Rider Name</span><span class="font-bold text-slate-900" id="ticket-name">-</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">Brand</span><span class="font-bold text-slate-900" id="ticket-brand">-</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">Package &amp; Slot</span><span class="font-bold text-slate-900" id="ticket-slot">-</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">Fleet Reserved</span><span class="font-bold text-slate-900" id="ticket-atvs">-</span></div>
+            <div class="border-t border-stone-200 pt-2 flex justify-between">
+              <span class="text-slate-500">10% Deposit Paid</span>
+              <span class="font-bold text-forest-800" id="ticket-deposit">-</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">Balance Due at Counter</span>
+              <span class="font-bold text-slate-900" id="ticket-balance">-</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-6 py-4 bg-stone-50 border-t border-stone-200 flex items-center justify-between">
+        <button id="modal-btn-back" onclick="prevBookingStep()" class="hidden px-4 py-2 rounded-xl border border-stone-300 text-sm font-semibold text-slate-700 hover:bg-stone-100">
+          ← Back
+        </button>
+        <div class="ml-auto flex items-center gap-2.5">
+          <button id="modal-btn-next" onclick="nextBookingStep()" class="px-6 py-2.5 rounded-xl bg-forest-800 hover:bg-forest-900 text-white text-sm font-semibold shadow-xs transition">
+            Continue →
+          </button>
+          <button id="modal-btn-done" onclick="closeBookingModal()" class="hidden px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold shadow-xs transition">
+            Back to Website
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT APPLICATION STATE & ROLE-BASED ROUTING                     -->
+  <!-- ===================================================================== -->
+  <script>
+    const state = {
+      currentScreen: 'customer',
+      currentRole: null,
+      boTab: 'today',
+      nextBookingId: 1058,
+      selectedBookingId: 1048,
+      selectedCalendarDay: 12,
+      blockedDates: [],
+
+      brands: [
+        { id: 'toro', name: 'TORO ATV Langkawi', totalAtvs: 6, maintenance: 0, accent: '#dc2626', tagline: 'Sport utility trail quad • High-torque off-road suspension' },
+        { id: 'ezzy', name: 'Ezzy Ride ATV', totalAtvs: 6, maintenance: 0, accent: '#166534', tagline: 'Flagship all-terrain cruiser • Easy automatic handling' },
+        { id: 'fun', name: 'ATV Fun Ride', totalAtvs: 5, maintenance: 0, accent: '#d97706', tagline: 'Agile jungle explorer • Ideal for first-time riders' },
+        { id: 'extreme', name: 'Extreme ATV Ride', totalAtvs: 5, maintenance: 0, accent: '#1d4ed8', tagline: 'Heavy-duty mud & waterfall edition • Rugged tires' },
+      ],
+
+      packages: [
+        { id: 'A', name: 'Package A', price: 130, duration: '45 minutes', popular: false, highlights: ['Pine tree area and rubber plantation', 'Off-road tracks', 'Hidden waterfall'] },
+        { id: 'B', name: 'Package B', price: 180, duration: '1 hour', popular: true, highlights: ['Everything in Package A', 'Village areas and the water dam', 'View of the paddy fields'] },
+        { id: 'C', name: 'Package C', price: 220, duration: '1.5 hours', popular: false, highlights: ['Everything in Package B', 'Riverside and forest reserve', 'The large paddy fields'] }
+      ],
+
+      timeSlots: ['9:00 am', '10:00 am', '11:00 am', '12:00 pm', '2:00 pm', '3:00 pm', '4:00 pm', '5:00 pm'],
+
+      bookings: [
+        { id: 1041, time: '9:00 am', customer: 'Ahmad F.', phone: '+60 12-401 1122', brand: 'TORO ATV Langkawi', pkg: 'A', atvs: 4, channel: 'Website', agent: '', payment: 'Deposit paid', status: 'Checked in' },
+        { id: 1042, time: '9:00 am', customer: 'Sarah L.', phone: '+61 412 889 201', brand: 'Ezzy Ride ATV', pkg: 'B', atvs: 6, channel: 'Agent', agent: 'Hafiz Rahman', payment: 'Pay at counter', status: 'Checked in' },
+        { id: 1043, time: '9:00 am', customer: 'Walk-in guest', phone: '+60 17-390 4410', brand: 'ATV Fun Ride', pkg: 'C', atvs: 8, channel: 'Walk-in', agent: '', payment: 'Paid in full', status: 'Checked in' },
+        { id: 1044, time: '10:00 am', customer: 'Tour group', phone: '+60 19-221 7740', brand: 'Extreme ATV Ride', pkg: 'C', atvs: 10, channel: 'Agent', agent: 'Mei Ling Tan', payment: 'Deposit paid', status: 'Checked in' },
+        { id: 1045, time: '10:00 am', customer: 'Liam Connor', phone: '+44 7700 900412', brand: 'TORO ATV Langkawi', pkg: 'B', atvs: 8, channel: 'Website', agent: '', payment: 'Deposit paid', status: 'Checked in' },
+        { id: 1046, time: '10:00 am', customer: 'Hafiz M.', phone: '+60 13-882 1904', brand: 'Ezzy Ride ATV', pkg: 'B', atvs: 4, channel: 'WhatsApp', agent: '', payment: 'Deposit paid', status: 'No-show' },
+        { id: 1047, time: '11:00 am', customer: 'Chong Wei K.', phone: '+60 16-773 9120', brand: 'ATV Fun Ride', pkg: 'A', atvs: 6, channel: 'Website', agent: '', payment: 'Deposit paid', status: 'Confirmed' },
+        { id: 1048, time: '11:00 am', customer: 'Mei Ling T.', phone: '+60 12-665 3819', brand: 'Ezzy Ride ATV', pkg: 'C', atvs: 10, channel: 'Agent', agent: 'Hafiz Rahman', payment: 'Deposit paid', status: 'Confirmed' },
+        { id: 1049, time: '12:00 pm', customer: 'Walk-in couple', phone: '+60 11-2309 8812', brand: 'TORO ATV Langkawi', pkg: 'B', atvs: 6, channel: 'Walk-in', agent: '', payment: 'Paid in full', status: 'Confirmed' },
+        { id: 1050, time: '12:00 pm', customer: 'Priya K.', phone: '+65 9128 4410', brand: 'ATV Fun Ride', pkg: 'A', atvs: 4, channel: 'Website', agent: '', payment: 'Deposit paid', status: 'Reminder not confirmed' },
+        { id: 1051, time: '2:00 pm', customer: 'Suresh Group', phone: '+60 12-901 3344', brand: 'Extreme ATV Ride', pkg: 'C', atvs: 9, channel: 'Agent', agent: 'Suresh Kumar', payment: 'Deposit paid', status: 'Confirmed' },
+        { id: 1052, time: '2:00 pm', customer: 'Omar S.', phone: '+60 19-440 1298', brand: 'Ezzy Ride ATV', pkg: 'C', atvs: 6, channel: 'WhatsApp', agent: '', payment: 'Deposit paid', status: 'Confirmed' },
+        { id: 1053, time: '3:00 pm', customer: 'Nora Tour Pax', phone: '+60 17-552 8091', brand: 'TORO ATV Langkawi', pkg: 'B', atvs: 12, channel: 'Agent', agent: 'Nora Aziz', payment: 'Deposit paid', status: 'Confirmed' },
+        { id: 1054, time: '3:00 pm', customer: 'James R.', phone: '+44 7911 123456', brand: 'Extreme ATV Ride', pkg: 'C', atvs: 10, channel: 'Website', agent: '', payment: 'Deposit paid', status: 'Confirmed' },
+        { id: 1055, time: '4:00 pm', customer: 'Aina Sofea', phone: '+60 13-772 1109', brand: 'Ezzy Ride ATV', pkg: 'B', atvs: 8, channel: 'Website', agent: '', payment: 'Deposit paid', status: 'Confirmed' },
+        { id: 1056, time: '4:00 pm', customer: 'Walk-in family', phone: '+60 14-662 0019', brand: 'ATV Fun Ride', pkg: 'A', atvs: 4, channel: 'Walk-in', agent: '', payment: 'Paid in full', status: 'Confirmed' },
+        { id: 1057, time: '5:00 pm', customer: 'Nur Aisyah', phone: '+60 18-229 7741', brand: 'TORO ATV Langkawi', pkg: 'C', atvs: 6, channel: 'WhatsApp', agent: '', payment: 'Deposit paid', status: 'Reminder not confirmed' },
+      ],
+
+      agents: [
+        { name: 'Hafiz Rahman', code: 'AG-001', bookings: 12, rides: 52, sales: 9776.00, lastBooking: '12 Jun', status: 'Active' },
+        { name: 'Mei Ling Tan', code: 'AG-002', bookings: 10, rides: 41, sales: 7708.00, lastBooking: '12 Jun', status: 'Active' },
+        { name: 'Suresh Kumar', code: 'AG-003', bookings: 8, rides: 33, sales: 6204.00, lastBooking: '10 Jun', status: 'Active' },
+        { name: 'Nora Aziz', code: 'AG-004', bookings: 6, rides: 26, sales: 4888.00, lastBooking: '9 Jun', status: 'Active' },
+        { name: 'Daniel Lim', code: 'AG-005', bookings: 4, rides: 18, sales: 3384.00, lastBooking: '7 Jun', status: 'Active' },
+        { name: 'Farah Idris', code: 'AG-006', bookings: 2, rides: 10, sales: 1880.00, lastBooking: '3 Jun', status: 'Paused' },
+      ],
+
+      customers: [
+        { name: 'Mei Ling T.', from: 'Malaysia', rides: 2, lastRide: '12 Jun 2027', spent: 2640.00, promo: true },
+        { name: 'James R.', from: 'United Kingdom', rides: 1, lastRide: '12 Jun 2027', spent: 2200.00, promo: true },
+        { name: 'Nur Aisyah', from: 'Malaysia', rides: 3, lastRide: '12 Jun 2027', spent: 2340.00, promo: true },
+        { name: 'Priya K.', from: 'Singapore', rides: 1, lastRide: '12 Jun 2027', spent: 520.00, promo: false },
+        { name: 'Omar S.', from: 'Malaysia', rides: 1, lastRide: '12 Jun 2027', spent: 1320.00, promo: true },
+        { name: 'Hafiz M.', from: 'Malaysia', rides: 1, lastRide: '12 Jun 2027 (no-show)', spent: 72.00, promo: false },
+        { name: 'Ahmad F.', from: 'Malaysia', rides: 2, lastRide: '12 Jun 2027', spent: 1040.00, promo: true },
+        { name: 'Sarah L.', from: 'Australia', rides: 1, lastRide: '12 Jun 2027', spent: 1080.00, promo: true },
+      ],
+
+      juneRides: {
+        1: 62, 2: 58, 3: 70, 4: 75, 5: 120, 6: 132,
+        7: 55, 8: 60, 9: 64, 10: 72, 11: 98, 12: 121, 13: 128,
+        14: 66, 15: 61, 16: 69, 17: 74, 18: 96, 19: 140, 20: 138,
+        21: 70, 22: 63, 23: 68, 24: 77, 25: 104, 26: 146, 27: 150,
+        28: 72, 29: 65, 30: 60
+      },
+
+      bookingDraft: { step: 1, brand: 'Ezzy Ride ATV', pkg: 'B', atvs: 2, slot: '11:00 am', date: '2027-06-12' }
+    };
+
+    function getActiveFleetCapacity() {
+      return state.brands.reduce((sum, b) => sum + (b.totalAtvs - b.maintenance), 0);
+    }
+
+    function getSlotBookedCount(slotTime) {
+      return state.bookings
+        .filter(b => b.time === slotTime && b.status !== 'Cancelled')
+        .reduce((sum, b) => sum + b.atvs, 0);
+    }
+
+    function showToast(message) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = 'bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg border border-slate-700 flex items-center gap-2 transition-all duration-300';
+      toast.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function navigateTo(screen) {
+      state.currentScreen = screen;
+      ['customer', 'login', 'agent', 'backoffice'].forEach(s => {
+        document.getElementById(`view-${s}`).classList.toggle('hidden', s !== screen);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function handleManualLogin(e) {
+      e.preventDefault();
+      const selectedRole = document.getElementById('login-role-select').value;
+      loginAsRole(selectedRole);
+    }
+
+    function loginAsRole(role) {
+      state.currentRole = role;
+      if (role === 'agent') {
+        navigateTo('agent');
+        renderAgentPortal();
+        showToast('Signed in as Travel Agent: Hafiz Rahman (AG-001)');
+      } else {
+        navigateTo('backoffice');
+        applyBackOfficeRolePermissions();
+        switchBoTab('today');
+        showToast(role === 'owner' ? 'Signed in as Owner / Admin (Full Access)' : 'Signed in as Booking Staff (Operations Access)');
+      }
+    }
+
+    function logoutToCustomer() {
+      state.currentRole = null;
+      navigateTo('customer');
+      renderCustomerPortal();
+      showToast('Signed out. Returned to public Customer Website.');
+    }
+
+    function applyBackOfficeRolePermissions() {
+      const isOwner = state.currentRole === 'owner';
+      document.getElementById('bo-role-indicator').textContent = isOwner ? 'Signed in as Owner' : 'Signed in as Booking Staff';
+      document.getElementById('bo-role-avatar').textContent = isOwner ? 'OW' : 'ST';
+
+      document.querySelectorAll('.owner-lock-icon').forEach(icon => {
+        icon.classList.toggle('hidden', isOwner);
+      });
+
+      document.getElementById('packages-restricted-view').classList.toggle('hidden', isOwner);
+      document.getElementById('packages-owner-view').classList.toggle('hidden', !isOwner);
+
+      document.getElementById('settings-restricted-view').classList.toggle('hidden', isOwner);
+      document.getElementById('settings-owner-view').classList.toggle('hidden', !isOwner);
+    }
+
+    function switchBoTab(tabId) {
+      state.boTab = tabId;
+      document.querySelectorAll('.bo-tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`bo-tab-${tabId}`).classList.remove('hidden');
+
+      document.querySelectorAll('.bo-tab-btn').forEach(btn => {
+        if (btn.dataset.tab === tabId) {
+          btn.className = 'bo-tab-btn flex items-center justify-between px-3.5 py-2.5 rounded-xl whitespace-nowrap bg-forest-50 text-forest-800 font-semibold';
+        } else {
+          btn.className = 'bo-tab-btn flex items-center justify-between px-3.5 py-2.5 rounded-xl whitespace-nowrap text-slate-600 hover:bg-stone-100';
+        }
+      });
+
+      renderAllBackOffice();
+    }
+
+    // Inline SVG Quad-Bike Icon Generator for Brand Cards
+    function getAtvQuadSvg(accentColor) {
+      return `
+        <svg class="w-16 h-10 shrink-0" viewBox="0 0 120 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="18" y="34" width="84" height="8" rx="4" fill="#334155"/>
+          <path d="M24 34 L36 22 L76 22 L92 14 L104 26 L100 36 L24 36 Z" fill="${accentColor}"/>
+          <path d="M84 14 L92 8 M92 8 L98 10" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="28" cy="50" r="15" fill="#0f172a"/>
+          <circle cx="28" cy="50" r="6" fill="#94a3b8"/>
+          <circle cx="92" cy="50" r="15" fill="#0f172a"/>
+          <circle cx="92" cy="50" r="6" fill="#94a3b8"/>
+        </svg>
+      `;
+    }
+
+    // =========================================================================
+    // RENDER CUSTOMER PORTAL
+    // =========================================================================
+    function renderCustomerPortal() {
+      const pkgGrid = document.getElementById('customer-packages-grid');
+      pkgGrid.innerHTML = state.packages.map(pkg => {
+        const deposit = (pkg.price * 0.1).toFixed(2);
+        return `
+          <div class="bg-white rounded-2xl border ${pkg.popular ? 'border-forest-800 ring-2 ring-forest-800/15' : 'border-stone-200'} p-6 flex flex-col justify-between shadow-2xs relative">
+            ${pkg.popular ? '<span class="absolute -top-3 right-5 bg-forest-800 text-white text-[11px] font-bold px-3 py-0.5 rounded-full shadow-xs">Most popular</span>' : ''}
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="text-lg font-bold text-slate-900">${pkg.name}</h3>
+                <span class="text-xs font-semibold text-slate-500 bg-stone-100 px-2.5 py-1 rounded-full">${pkg.duration}</span>
+              </div>
+              <div class="mb-4">
+                <span class="text-3xl font-extrabold text-slate-900">RM ${pkg.price}</span>
+                <span class="text-xs text-slate-500"> per ATV</span>
+              </div>
+              <ul class="space-y-2 text-sm text-slate-600 mb-6">
+                ${pkg.highlights.map(h => `<li class="flex items-start gap-2"><span class="text-forest-800 font-bold mt-0.5">•</span><span>${h}</span></li>`).join('')}
+              </ul>
+            </div>
+            <div class="pt-4 border-t border-stone-100">
+              <div class="text-xs font-semibold text-forest-800 mb-3">Deposit today: RM ${deposit}</div>
+              <button onclick="openBookingModal('${pkg.id}')" class="w-full py-2.5 px-4 rounded-xl font-semibold text-sm transition ${pkg.popular ? 'bg-forest-800 hover:bg-forest-900 text-white shadow-xs' : 'bg-slate-900 hover:bg-slate-800 text-white'}">
+                Book ${pkg.name}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const brandsGrid = document.getElementById('customer-brands-grid');
+      brandsGrid.innerHTML = state.brands.map(b => {
+        const activeCount = b.totalAtvs - b.maintenance;
+        return `
+          <div class="bg-white rounded-2xl border border-stone-200 p-5 flex flex-col justify-between hover:border-forest-700/50 transition shadow-2xs">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-forest-800 bg-forest-50 px-2.5 py-1 rounded-full">${activeCount} ATVs ready</span>
+                ${getAtvQuadSvg(b.accent)}
+              </div>
+              <h3 class="font-bold text-base text-slate-900 mb-1">${b.name}</h3>
+              <p class="text-xs text-slate-500 leading-relaxed">${b.tagline}</p>
+            </div>
+            <button onclick="openBookingModal(null, '${b.name}')" class="mt-4 text-xs font-semibold text-forest-800 hover:text-forest-900 text-left">
+              Select this brand →
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function handleQuickAvailability() {
+      const brand = document.getElementById('quick-brand').value;
+      const pkg = document.getElementById('quick-package').value;
+      const atvs = parseInt(document.getElementById('quick-atvs').value, 10) || 2;
+      const date = document.getElementById('quick-date').value || '2027-06-12';
+
+      state.bookingDraft.brand = brand === 'All brands' ? 'Ezzy Ride ATV' : brand;
+      state.bookingDraft.pkg = pkg;
+      state.bookingDraft.atvs = atvs;
+      state.bookingDraft.date = date;
+
+      openBookingModal();
+      goToBookingStep(2);
+    }
+
+    // =========================================================================
+    // 4-STEP BOOKING MODAL
+    // =========================================================================
+    function openBookingModal(pkgId = null, brandName = null) {
+      if (pkgId) state.bookingDraft.pkg = pkgId;
+      if (brandName) state.bookingDraft.brand = brandName;
+      state.bookingDraft.step = 1;
+
+      const modal = document.getElementById('booking-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      goToBookingStep(1);
+    }
+
+    function closeBookingModal() {
+      const modal = document.getElementById('booking-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function adjustModalAtvs(delta) {
+      const maxCap = getActiveFleetCapacity();
+      const next = state.bookingDraft.atvs + delta;
+      if (next >= 1 && next <= maxCap) {
+        state.bookingDraft.atvs = next;
+        renderBookingStep1();
+      }
+    }
+
+    function goToBookingStep(step) {
+      state.bookingDraft.step = step;
+      [1, 2, 3, 4].forEach(s => {
+        document.getElementById(`booking-step-${s}`).classList.toggle('hidden', s !== step);
+      });
+
+      const titles = {
+        1: 'Book your ride — Choose your ride',
+        2: 'Choose a free time slot',
+        3: 'Rider details & 10% deposit',
+        4: 'Instant e-ticket & receipt'
+      };
+
+      document.getElementById('modal-step-label').textContent = `Step ${step} of 4`;
+      document.getElementById('modal-step-title').textContent = titles[step];
+      document.getElementById('modal-progress-bar').style.width = `${step * 25}%`;
+
+      document.getElementById('modal-btn-back').classList.toggle('hidden', step === 1 || step === 4);
+      document.getElementById('modal-btn-next').classList.toggle('hidden', step === 4);
+      document.getElementById('modal-btn-done').classList.toggle('hidden', step !== 4);
+
+      if (step === 1) {
+        document.getElementById('modal-btn-next').textContent = 'Continue →';
+        renderBookingStep1();
+      } else if (step === 2) {
+        document.getElementById('modal-btn-next').textContent = 'Continue to details →';
+        renderBookingStep2();
+      } else if (step === 3) {
+        const pkg = state.packages.find(p => p.id === state.bookingDraft.pkg);
+        const dep = (pkg.price * state.bookingDraft.atvs * 0.1).toFixed(2);
+        document.getElementById('modal-btn-next').textContent = `Pay RM ${dep} Deposit & Confirm`;
+      }
+    }
+
+    function nextBookingStep() {
+      const step = state.bookingDraft.step;
+      if (step === 1) goToBookingStep(2);
+      else if (step === 2) {
+        if (!state.bookingDraft.slot) {
+          showToast('Please select an available time slot first.');
+          return;
+        }
+        goToBookingStep(3);
+      } else if (step === 3) {
+        finalizeCustomerBooking();
+      }
+    }
+
+    function prevBookingStep() {
+      if (state.bookingDraft.step > 1) goToBookingStep(state.bookingDraft.step - 1);
+    }
+
+    function renderBookingStep1() {
+      document.getElementById('modal-brand-options').innerHTML = state.brands.map(b => {
+        const selected = state.bookingDraft.brand === b.name;
+        return `
+          <button type="button" onclick="state.bookingDraft.brand='${b.name}'; renderBookingStep1();"
+            class="p-3 rounded-xl border text-left text-xs font-semibold transition ${selected ? 'border-forest-800 bg-forest-50 text-forest-900 ring-1 ring-forest-800' : 'border-stone-200 hover:border-stone-300 text-slate-700'}">
+            ${b.name}
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('modal-package-options').innerHTML = state.packages.map(p => {
+        const selected = state.bookingDraft.pkg === p.id;
+        return `
+          <button type="button" onclick="state.bookingDraft.pkg='${p.id}'; renderBookingStep1();"
+            class="w-full p-3.5 rounded-xl border flex items-center justify-between text-left transition ${selected ? 'border-forest-800 bg-forest-50 ring-1 ring-forest-800' : 'border-stone-200 hover:border-stone-300'}">
+            <div>
+              <div class="font-bold text-sm text-slate-900">${p.name} <span class="text-xs font-normal text-slate-500">• ${p.duration}</span></div>
+              <div class="text-xs text-slate-500 mt-0.5">${p.highlights[0]}</div>
+            </div>
+            <div class="font-extrabold text-sm text-slate-900">RM ${p.price}</div>
+          </button>
+        `;
+      }).join('');
+
+      const activePkg = state.packages.find(p => p.id === state.bookingDraft.pkg);
+      const total = activePkg.price * state.bookingDraft.atvs;
+      document.getElementById('modal-atv-count').textContent = state.bookingDraft.atvs;
+      document.getElementById('modal-total-price').textContent = `RM ${total.toFixed(2)}`;
+      document.getElementById('modal-deposit-price').textContent = `RM ${(total * 0.1).toFixed(2)}`;
+    }
+
+    function renderBookingStep2() {
+      const maxCap = getActiveFleetCapacity();
+      const needed = state.bookingDraft.atvs;
+      document.getElementById('modal-req-atvs').textContent = needed;
+      document.getElementById('modal-display-date').textContent = state.bookingDraft.date === '2027-06-12' ? 'Sat, 12 Jun 2027' : state.bookingDraft.date;
+
+      const currentFree = maxCap - getSlotBookedCount(state.bookingDraft.slot);
+      if (currentFree < needed) {
+        const validSlot = state.timeSlots.find(s => (maxCap - getSlotBookedCount(s)) >= needed);
+        state.bookingDraft.slot = validSlot || '';
+      }
+
+      document.getElementById('modal-slots-grid').innerHTML = state.timeSlots.map(slot => {
+        const booked = getSlotBookedCount(slot);
+        const free = Math.max(0, maxCap - booked);
+        const disabled = free < needed;
+        const selected = !disabled && state.bookingDraft.slot === slot;
+
+        return `
+          <button type="button" ${disabled ? 'disabled' : `onclick="state.bookingDraft.slot='${slot}'; renderBookingStep2();"`}
+            class="p-3.5 rounded-xl border text-left transition ${
+              disabled
+                ? 'bg-stone-100 border-stone-200 text-slate-400 cursor-not-allowed'
+                : selected
+                  ? 'border-forest-800 bg-forest-50 ring-2 ring-forest-800/20 text-slate-900'
+                  : 'bg-white border-stone-200 hover:border-forest-700 text-slate-800'
+            }">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-sm">${slot}</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                disabled ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-800'
+              }">
+                ${free === 0 ? 'Full' : `${free} left`}
+              </span>
+            </div>
+            <div class="text-[11px] mt-1 ${disabled ? 'text-slate-400' : 'text-slate-500'}">
+              ${disabled ? 'Not enough ATVs available' : `${booked}/${maxCap} ATVs booked`}
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function finalizeCustomerBooking() {
+      const nameInput = document.getElementById('cust-name').value.trim() || 'Amirul Hakim';
+      const phoneInput = document.getElementById('cust-phone').value.trim() || '+60 12-987 6543';
+      const countryInput = document.getElementById('cust-country').value.trim() || 'Malaysia';
+      const agentCode = document.getElementById('cust-agent-code').value.trim().toUpperCase();
+      const promoOptIn = document.getElementById('cust-promo-optin').checked;
+
+      const matchedAgent = state.agents.find(a => a.code === agentCode);
+      const pkg = state.packages.find(p => p.id === state.bookingDraft.pkg);
+      const total = pkg.price * state.bookingDraft.atvs;
+      const deposit = total * 0.1;
+      const balance = total - deposit;
+      const newId = state.nextBookingId++;
+
+      state.bookings.unshift({
+        id: newId,
+        time: state.bookingDraft.slot,
+        customer: nameInput,
+        phone: phoneInput,
+        brand: state.bookingDraft.brand,
+        pkg: pkg.id,
+        atvs: state.bookingDraft.atvs,
+        channel: matchedAgent ? 'Agent' : 'Website',
+        agent: matchedAgent ? matchedAgent.name : '',
+        payment: 'Deposit paid',
+        status: 'Confirmed'
+      });
+
+      state.selectedBookingId = newId;
+      state.juneRides[12] = (state.juneRides[12] || 121) + state.bookingDraft.atvs;
+      state.customers.unshift({ name: nameInput, from: countryInput, rides: 1, lastRide: '12 Jun 2027', spent: total, promo: promoOptIn });
+
+      document.getElementById('ticket-id').textContent = `#${newId}`;
+      document.getElementById('ticket-name').textContent = `${nameInput} (${phoneInput})`;
+      document.getElementById('ticket-brand').textContent = state.bookingDraft.brand;
+      document.getElementById('ticket-slot').textContent = `${pkg.name} • ${state.bookingDraft.slot}`;
+      document.getElementById('ticket-atvs').textContent = `${state.bookingDraft.atvs} ATVs`;
+      document.getElementById('ticket-deposit').textContent = `RM ${deposit.toFixed(2)}`;
+      document.getElementById('ticket-balance').textContent = `RM ${balance.toFixed(2)}`;
+
+      goToBookingStep(4);
+      showToast(`Booking #${newId} confirmed! Live slot capacity updated.`);
+    }
+
+    // =========================================================================
+    // RENDER RESTRICTED TRAVEL AGENT PORTAL (AG-001)
+    // =========================================================================
+    function renderAgentPortal() {
+      const maxCap = getActiveFleetCapacity();
+      document.getElementById('agent-cap-display').textContent = maxCap;
+
+      const agObj = state.agents.find(a => a.code === 'AG-001');
+      document.getElementById('agent-kpi-bookings').textContent = agObj.bookings;
+      document.getElementById('agent-kpi-rides').textContent = agObj.rides;
+      document.getElementById('agent-kpi-sales').textContent = `RM ${agObj.sales.toLocaleString('en-MY', { minimumFractionDigits: 2 })}`;
+
+      document.getElementById('agent-live-slots').innerHTML = state.timeSlots.map(slot => {
+        const booked = getSlotBookedCount(slot);
+        const free = Math.max(0, maxCap - booked);
+        return `
+          <div class="p-3 rounded-xl border ${free === 0 ? 'bg-stone-100 border-stone-200' : 'bg-forest-50/40 border-forest-200'}">
+            <div class="font-bold text-xs text-slate-900">${slot}</div>
+            <div class="text-xs font-extrabold mt-1 ${free === 0 ? 'text-rose-600' : 'text-forest-800'}">
+              ${free === 0 ? 'Full (0 left)' : `${free} ATVs free`}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('ag-slot').innerHTML = state.timeSlots.map(slot => {
+        const left = Math.max(0, maxCap - getSlotBookedCount(slot));
+        return `<option value="${slot}" ${left === 0 ? 'disabled' : ''}>${slot} (${left === 0 ? 'Full' : `${left} left`})</option>`;
+      }).join('');
+
+      const ownBookings = state.bookings.filter(b => b.agent === 'Hafiz Rahman');
+      document.getElementById('agent-own-bookings-body').innerHTML = ownBookings.map(b => `
+        <tr>
+          <td class="py-3 px-4 font-bold text-slate-900">#${b.id}<div class="text-[11px] font-normal text-slate-500">${b.time}</div></td>
+          <td class="py-3 px-4 font-semibold">${b.customer}</td>
+          <td class="py-3 px-4">${b.brand}<div class="text-[11px] text-slate-500">Package ${b.pkg}</div></td>
+          <td class="py-3 px-4 font-bold">${b.atvs}</td>
+          <td class="py-3 px-4">
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${b.status === 'Cancelled' ? 'bg-stone-100 text-slate-500' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">
+              ${b.status}
+            </span>
+          </td>
+          <td class="py-3 px-4">
+            ${b.status !== 'Cancelled' ? `<button onclick="agentCancelOwnBooking(${b.id})" class="text-rose-600 hover:underline font-semibold">Cancel</button>` : '—'}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function handleAgentCreateBooking(e) {
+      e.preventDefault();
+      const maxCap = getActiveFleetCapacity();
+      const brand = document.getElementById('ag-brand').value;
+      const pkgId = document.getElementById('ag-pkg').value;
+      const atvs = parseInt(document.getElementById('ag-atvs').value, 10) || 2;
+      const slot = document.getElementById('ag-slot').value;
+      const name = document.getElementById('ag-cust-name').value.trim();
+      const phone = document.getElementById('ag-cust-phone').value.trim();
+
+      const free = maxCap - getSlotBookedCount(slot);
+      if (atvs > free) {
+        showToast(`Cannot book: Only ${free} ATVs remaining at ${slot}.`);
+        return;
+      }
+
+      const pkgObj = state.packages.find(p => p.id === pkgId);
+      const newId = state.nextBookingId++;
+      state.bookings.unshift({
+        id: newId, time: slot, customer: name, phone: phone, brand: brand, pkg: pkgId,
+        atvs: atvs, channel: 'Agent', agent: 'Hafiz Rahman', payment: 'Pay at counter', status: 'Confirmed'
+      });
+
+      const agObj = state.agents.find(a => a.code === 'AG-001');
+      agObj.bookings += 1;
+      agObj.rides += atvs;
+      agObj.sales += pkgObj.price * atvs;
+      state.juneRides[12] = (state.juneRides[12] || 121) + atvs;
+
+      document.getElementById('ag-cust-name').value = '';
+      renderAgentPortal();
+      showToast(`Agent booking #${newId} created under AG-001!`);
+    }
+
+    function agentCancelOwnBooking(id) {
+      const b = state.bookings.find(x => x.id === id);
+      if (b && b.agent === 'Hafiz Rahman') {
+        b.status = 'Cancelled';
+        renderAgentPortal();
+        showToast(`Booking #${id} cancelled and slot capacity freed.`);
+      }
+    }
+
+    // =========================================================================
+    // RENDER BACK OFFICE TABS
+    // =========================================================================
+    function renderAllBackOffice() {
+      renderTodayTab();
+      renderCalendarTab();
+      renderBookingsTab();
+      renderAgentsTab();
+      renderCustomersTab();
+      renderPackagesEditorTab();
+      renderSettingsTab();
+    }
+
+    function renderTodayTab() {
+      const maxCap = getActiveFleetCapacity();
+      const activeBookings = state.bookings.filter(b => b.status !== 'Cancelled');
+      const totalRides = activeBookings.reduce((sum, b) => sum + b.atvs, 0);
+      const unconfirmedCount = activeBookings.filter(b => b.status === 'Reminder not confirmed').length;
+      const fullSlotNames = state.timeSlots.filter(s => getSlotBookedCount(s) >= maxCap);
+
+      document.getElementById('today-total-cap').textContent = maxCap;
+      document.getElementById('kpi-bookings-today').textContent = activeBookings.length;
+      document.getElementById('kpi-rides-today').textContent = totalRides;
+      document.getElementById('kpi-max-daily').textContent = maxCap * 8;
+      document.getElementById('kpi-full-slots').textContent = `${fullSlotNames.length} of 8`;
+      document.getElementById('kpi-full-slots-note').textContent = fullSlotNames.length ? `${fullSlotNames.join(', ')} blocked` : 'All slots open';
+      document.getElementById('kpi-unconfirmed').textContent = unconfirmedCount;
+
+      const query = (document.getElementById('today-search').value || '').toLowerCase();
+      const channelBadge = {
+        Website: 'bg-blue-50 text-blue-700 border-blue-200',
+        Agent: 'bg-purple-50 text-purple-700 border-purple-200',
+        'Walk-in': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        WhatsApp: 'bg-amber-50 text-amber-800 border-amber-200'
+      };
+
+      document.getElementById('slot-board-rows').innerHTML = state.timeSlots.map(slot => {
+        const slotBookings = activeBookings.filter(b => b.time === slot);
+        const booked = slotBookings.reduce((sum, b) => sum + b.atvs, 0);
+        const isFull = booked >= maxCap;
+
+        const filteredPills = slotBookings.filter(b =>
+          !query || `#${b.id}`.includes(query) || b.customer.toLowerCase().includes(query) || b.phone.toLowerCase().includes(query)
+        );
+
+        return `
+          <div class="p-4 flex flex-col sm:flex-row sm:items-center gap-3 hover:bg-stone-50/70 transition">
+            <div class="w-28 shrink-0 flex sm:flex-col items-center sm:items-start justify-between">
+              <span class="font-bold text-sm text-slate-900">${slot}</span>
+              <span class="text-xs font-bold px-2 py-0.5 rounded-full mt-0.5 ${isFull ? 'bg-rose-100 text-rose-700' : 'bg-stone-100 text-slate-700'}">
+                ${isFull ? 'Full' : `${booked}/${maxCap}`}
+              </span>
+            </div>
+            <div class="flex-1 flex flex-wrap gap-2">
+              ${filteredPills.length === 0
+                ? '<span class="text-xs text-slate-400 italic">No matching bookings in this slot</span>'
+                : filteredPills.map(b => `
+                  <button onclick="state.selectedBookingId=${b.id}; switchBoTab('bookings');"
+                    class="text-left px-2.5 py-1.5 rounded-lg border text-xs font-medium transition hover:shadow-2xs ${channelBadge[b.channel] || 'bg-stone-100 border-stone-200'}">
+                    <span class="font-bold">#${b.id}</span> • ${b.atvs} ATVs • ${b.channel} <span class="opacity-75">(${b.customer})</span>
+                  </button>
+                `).join('')
+              }
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const slotSelect = document.getElementById('staff-slot');
+      const currentVal = slotSelect.value;
+      slotSelect.innerHTML = state.timeSlots.map(slot => {
+        const left = Math.max(0, maxCap - getSlotBookedCount(slot));
+        return `<option value="${slot}" ${left === 0 ? 'disabled' : ''}>${slot} (${left === 0 ? 'Full' : `${left} left`})</option>`;
+      }).join('');
+      if (currentVal) slotSelect.value = currentVal;
+    }
+
+    function handleStaffAddBooking(e) {
+      e.preventDefault();
+      const maxCap = getActiveFleetCapacity();
+      const channel = document.querySelector('input[name="staff-channel"]:checked').value;
+      const brand = document.getElementById('staff-brand').value;
+      const pkg = document.getElementById('staff-package').value;
+      const slot = document.getElementById('staff-slot').value;
+      const atvs = parseInt(document.getElementById('staff-atvs').value, 10) || 1;
+      const name = document.getElementById('staff-name').value.trim();
+      const phone = document.getElementById('staff-phone').value.trim();
+      const payment = document.getElementById('staff-payment').value;
+
+      const left = maxCap - getSlotBookedCount(slot);
+      if (atvs > left) {
+        showToast(`Cannot add: Only ${left} ATVs free at ${slot}.`);
+        return;
+      }
+
+      const newId = state.nextBookingId++;
+      state.bookings.unshift({
+        id: newId, time: slot, customer: name, phone: phone, brand: brand, pkg: pkg,
+        atvs: atvs, channel: channel, agent: channel === 'Agent' ? 'Hafiz Rahman' : '',
+        payment: payment, status: 'Confirmed'
+      });
+      state.juneRides[12] = (state.juneRides[12] || 121) + atvs;
+      document.getElementById('staff-name').value = '';
+      renderTodayTab();
+      showToast(`Saved #${newId} (${atvs} ATVs at ${slot}) & blocked slot!`);
+    }
+
+    function renderCalendarTab() {
+      const maxCap = getActiveFleetCapacity();
+      const dailyMax = maxCap * 8;
+      document.getElementById('cal-daily-max').textContent = dailyMax;
+      document.getElementById('cal-atv-count').textContent = maxCap;
+
+      let cells = `<div></div>`;
+      for (let day = 1; day <= 30; day++) {
+        const rides = state.juneRides[day] || 60;
+        const pct = Math.min(100, Math.round((rides / dailyMax) * 100));
+        const isBlocked = state.blockedDates.includes(day);
+        const isSelected = state.selectedCalendarDay === day;
+
+        let barColor = 'bg-emerald-300';
+        if (pct >= 75) barColor = 'bg-forest-900';
+        else if (pct >= 40) barColor = 'bg-forest-600';
+
+        cells += `
+          <button onclick="state.selectedCalendarDay=${day}; renderCalendarTab();"
+            class="p-2 rounded-xl border text-left transition flex flex-col justify-between min-h-[72px] ${
+              isBlocked ? 'bg-rose-50 border-rose-300 text-rose-900'
+                : isSelected ? 'border-forest-800 bg-forest-50/70 ring-2 ring-forest-800/20'
+                : 'bg-white border-stone-200 hover:border-stone-300'
+            }">
+            <div class="flex items-center justify-between w-full">
+              <span class="font-bold text-xs">${day}</span>
+              ${day === 12 ? '<span class="text-[9px] font-bold bg-forest-800 text-white px-1.5 rounded">Today</span>' : ''}
+              ${isBlocked ? '<span class="text-[9px] font-bold bg-rose-600 text-white px-1.5 rounded">Blocked</span>' : ''}
+            </div>
+            <div class="w-full mt-2">
+              <div class="text-[10px] text-slate-500 mb-1">${isBlocked ? 'Closed' : `${rides}/${dailyMax}`}</div>
+              <div class="w-full bg-stone-100 h-1.5 rounded-full overflow-hidden">
+                <div class="${isBlocked ? 'bg-rose-400' : barColor} h-1.5 rounded-full" style="width: ${isBlocked ? 100 : pct}%"></div>
+              </div>
+            </div>
+          </button>
+        `;
+      }
+      document.getElementById('calendar-month-grid').innerHTML = cells;
+
+      const selDay = state.selectedCalendarDay;
+      const isSelBlocked = state.blockedDates.includes(selDay);
+      document.getElementById('cal-side-title').textContent = `June ${selDay}, 2027`;
+      document.getElementById('cal-side-badge').textContent = selDay === 12 ? 'Today' : (isSelBlocked ? 'Blocked' : 'Open');
+      document.getElementById('btn-block-date').textContent = isSelBlocked ? 'Unblock selected date' : 'Block selected date';
+
+      const dayRides = state.juneRides[selDay] || 60;
+      document.getElementById('cal-side-subtitle').textContent = isSelBlocked ? 'Date closed for rain/maintenance' : `${dayRides} of ${dailyMax} rides booked`;
+
+      document.getElementById('cal-side-slots').innerHTML = state.timeSlots.map((slot, idx) => {
+        const booked = selDay === 12 ? getSlotBookedCount(slot) : Math.min(maxCap, Math.max(2, Math.round((dayRides / 8) + ((idx % 3) - 1) * 2)));
+        const pct = Math.round((booked / maxCap) * 100);
+        return `
+          <div class="flex items-center justify-between gap-3 text-xs">
+            <span class="w-16 font-semibold text-slate-700">${slot}</span>
+            <div class="flex-1 bg-stone-100 h-2 rounded-full overflow-hidden">
+              <div class="bg-forest-800 h-2 rounded-full" style="width: ${isSelBlocked ? 0 : pct}%"></div>
+            </div>
+            <span class="w-12 text-right font-bold ${booked >= maxCap ? 'text-rose-600' : 'text-slate-700'}">
+              ${isSelBlocked ? 'Closed' : (booked >= maxCap ? 'Full' : `${booked}/${maxCap}`)}
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleBlockSelectedDate() {
+      const d = state.selectedCalendarDay;
+      if (state.blockedDates.includes(d)) {
+        state.blockedDates = state.blockedDates.filter(x => x !== d);
+        showToast(`June ${d}, 2027 unblocked.`);
+      } else {
+        state.blockedDates.push(d);
+        showToast(`June ${d}, 2027 blocked for maintenance/weather.`);
+      }
+      renderCalendarTab();
+    }
+
+    function renderBookingsTab() {
+      const q = (document.getElementById('bookings-search').value || '').toLowerCase();
+      const ch = document.getElementById('bookings-channel-filter').value;
+      const st = document.getElementById('bookings-status-filter').value;
+
+      const filtered = state.bookings.filter(b => {
+        const matchQ = !q || `#${b.id}`.includes(q) || b.customer.toLowerCase().includes(q) || b.phone.toLowerCase().includes(q);
+        const matchCh = ch === 'All' || b.channel === ch;
+        const matchSt = st === 'All' || b.status === st;
+        return matchQ && matchCh && matchSt;
+      });
+
+      const statusBadge = {
+        'Confirmed': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'Checked in': 'bg-blue-50 text-blue-700 border-blue-200',
+        'Reminder not confirmed': 'bg-amber-50 text-amber-800 border-amber-200',
+        'No-show': 'bg-rose-50 text-rose-700 border-rose-200',
+        'Cancelled': 'bg-stone-100 text-slate-500 border-stone-200'
+      };
+
+      document.getElementById('bookings-table-body').innerHTML = filtered.map(b => `
+        <tr onclick="state.selectedBookingId=${b.id}; renderBookingsTab();"
+          class="cursor-pointer transition ${state.selectedBookingId === b.id ? 'bg-forest-50/70' : 'hover:bg-stone-50'}">
+          <td class="py-3 px-4 font-semibold text-slate-900">${b.time}<div class="text-[11px] text-slate-500 font-mono">#${b.id}</div></td>
+          <td class="py-3 px-4 font-semibold text-slate-800">${b.customer}<div class="text-[11px] text-slate-400">${b.phone}</div></td>
+          <td class="py-3 px-4">Package ${b.pkg}</td>
+          <td class="py-3 px-4 font-bold">${b.atvs}</td>
+          <td class="py-3 px-4">${b.channel}${b.agent ? `<div class="text-[11px] text-slate-500">${b.agent}</div>` : ''}</td>
+          <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full border text-[11px] font-semibold ${statusBadge[b.status] || ''}">${b.status}</span></td>
+        </tr>
+      `).join('');
+
+      const selected = state.bookings.find(b => b.id === state.selectedBookingId) || filtered[0];
+      if (!selected) return;
+      const pkgObj = state.packages.find(p => p.id === selected.pkg) || state.packages[2];
+      const total = pkgObj.price * selected.atvs;
+      const deposit = selected.payment === 'Paid in full' ? total : (selected.payment === 'Deposit paid' ? total * 0.1 : 0);
+
+      document.getElementById('booking-detail-card').innerHTML = `
+        <div class="flex items-center justify-between pb-3 border-b border-stone-200">
+          <div><span class="text-xs font-mono text-slate-500">Booking</span><h3 class="text-lg font-extrabold text-slate-900">#${selected.id}</h3></div>
+          <span class="px-2.5 py-1 rounded-full border text-xs font-semibold ${statusBadge[selected.status] || ''}">${selected.status}</span>
+        </div>
+        <div class="py-4 space-y-2.5 text-xs border-b border-stone-200">
+          <div class="flex justify-between"><span class="text-slate-500">Customer</span><span class="font-bold text-slate-900">${selected.customer}</span></div>
+          <div class="flex justify-between"><span class="text-slate-500">WhatsApp</span><span class="font-semibold text-slate-800">${selected.phone}</span></div>
+          <div class="flex justify-between"><span class="text-slate-500">Booked via</span><span class="font-semibold text-slate-800">${selected.channel} ${selected.agent ? `(${selected.agent})` : ''}</span></div>
+          <div class="flex justify-between"><span class="text-slate-500">Brand</span><span class="font-semibold text-slate-800">${selected.brand}</span></div>
+          <div class="flex justify-between"><span class="text-slate-500">Ride</span><span class="font-semibold text-slate-800">Package ${selected.pkg} • ${selected.time}</span></div>
+          <div class="flex justify-between"><span class="text-slate-500">ATVs</span><span class="font-semibold text-slate-800">${selected.atvs} × RM ${pkgObj.price}</span></div>
+          <div class="flex justify-between pt-1"><span class="text-slate-500">Total</span><span class="font-bold text-slate-900">RM ${total.toFixed(2)}</span></div>
+          <div class="flex justify-between"><span class="text-slate-500">Balance at counter</span><span class="font-bold text-slate-900">RM ${(total - deposit).toFixed(2)}</span></div>
+        </div>
+        <div class="pt-4 grid grid-cols-2 gap-2 text-xs font-semibold">
+          <button onclick="updateBookingStatus(${selected.id}, 'Checked in')" class="py-2 px-3 rounded-xl bg-forest-800 hover:bg-forest-900 text-white">Check in</button>
+          <button onclick="showToast('WhatsApp receipt resent to ${selected.phone}')" class="py-2 px-3 rounded-xl border border-stone-300 hover:bg-stone-50 text-slate-700">Resend receipt</button>
+          <button onclick="updateBookingStatus(${selected.id}, 'Confirmed')" class="py-2 px-3 rounded-xl border border-stone-300 hover:bg-stone-50 text-slate-700">Mark confirmed</button>
+          <button onclick="updateBookingStatus(${selected.id}, 'Cancelled')" class="py-2 px-3 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700">Cancel &amp; free slot</button>
+        </div>
+      `;
+    }
+
+    function updateBookingStatus(id, newStatus) {
+      const b = state.bookings.find(x => x.id === id);
+      if (b) {
+        b.status = newStatus;
+        renderAllBackOffice();
+        showToast(`Booking #${id} updated to "${newStatus}".`);
+      }
+    }
+
+    function renderAgentsTab() {
+      const activeCount = state.agents.filter(a => a.status === 'Active').length;
+      document.getElementById('kpi-active-agents').textContent = `${activeCount} of ${state.agents.length}`;
+      document.getElementById('agents-table-body').innerHTML = state.agents.map(a => `
+        <tr class="hover:bg-stone-50">
+          <td class="py-3 px-4 font-semibold text-slate-900">${a.name}<div class="text-[11px] text-slate-400">Last: ${a.lastBooking}</div></td>
+          <td class="py-3 px-4 font-mono font-bold text-slate-700">${a.code}</td>
+          <td class="py-3 px-4">${a.bookings}</td>
+          <td class="py-3 px-4">${a.rides}</td>
+          <td class="py-3 px-4 font-semibold">RM ${a.sales.toLocaleString('en-MY', { minimumFractionDigits: 2 })}</td>
+          <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${a.status === 'Active' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-stone-100 text-slate-600'}">${a.status}</span></td>
+        </tr>
+      `).join('');
+      document.getElementById('new-agent-code').value = `AG-${String(state.agents.length + 1).padStart(3, '0')}`;
+    }
+
+    function handleAddAgent(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-agent-name').value.trim();
+      const code = document.getElementById('new-agent-code').value;
+      state.agents.push({ name, code, bookings: 0, rides: 0, sales: 0, lastBooking: 'New', status: 'Active' });
+      document.getElementById('new-agent-name').value = '';
+      renderAgentsTab();
+      showToast(`Created agent ${name} (${code}) & sent WhatsApp login link!`);
+    }
+
+    function renderCustomersTab() {
+      document.getElementById('customers-table-body').innerHTML = state.customers.map(c => `
+        <tr class="hover:bg-stone-50">
+          <td class="py-3 px-4 font-semibold text-slate-900">${c.name}</td>
+          <td class="py-3 px-4 text-slate-600">${c.from}</td>
+          <td class="py-3 px-4 font-bold">${c.rides}</td>
+          <td class="py-3 px-4 text-slate-600">${c.lastRide}</td>
+          <td class="py-3 px-4 font-semibold">RM ${c.spent.toLocaleString('en-MY', { minimumFractionDigits: 2 })}</td>
+          <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${c.promo ? 'bg-emerald-50 text-emerald-700' : 'bg-stone-100 text-slate-500'}">${c.promo ? 'Yes' : 'No'}</span></td>
+        </tr>
+      `).join('');
+    }
+
+    function updatePromoPreview() {
+      const raw = document.getElementById('promo-msg-input').value;
+      document.getElementById('promo-live-preview').textContent = raw.replace(/\{name\}/g, 'Mei Ling');
+    }
+
+    function exportReportCsv() {
+      const csvRows = [
+        ['Brand', 'Rides Sold', 'Sales (RM)', 'Share'],
+        ['TORO ATV Langkawi', '170', '31960.00', '28.3%'],
+        ['Ezzy Ride ATV', '160', '30080.00', '26.7%'],
+        ['ATV Fun Ride', '150', '28200.00', '25.0%'],
+        ['Extreme ATV Ride', '120', '22560.00', '20.0%'],
+        ['TOTAL', '600', '112800.00', '100%']
+      ];
+      const csvContent = 'data:text/csv;charset=utf-8,' + csvRows.map(e => e.join(',')).join('\n');
+      const link = document.createElement('a');
+      link.setAttribute('href', encodeURI(csvContent));
+      link.setAttribute('download', 'NexaTech_MonthEnd_Sales_June2027.csv');
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      showToast('Downloaded NexaTech_MonthEnd_Sales_June2027.csv');
+    }
+
+    function renderPackagesEditorTab() {
+      document.getElementById('bo-packages-editor').innerHTML = state.packages.map((p, idx) => `
+        <div class="bg-white rounded-2xl border border-stone-200 p-5 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-base text-slate-900">${p.name}</h3>
+            <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">On sale</span>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Price per ATV (RM)</label>
+              <input id="edit-pkg-price-${idx}" type="number" value="${p.price}" class="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Duration</label>
+              <input id="edit-pkg-dur-${idx}" type="text" value="${p.duration}" class="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm" />
+            </div>
+          </div>
+          <div class="text-xs font-semibold text-forest-800 pt-1">Deposit per ATV (10%): RM ${(p.price * 0.1).toFixed(2)}</div>
+        </div>
+      `).join('');
+    }
+
+    function savePackageEdits() {
+      state.packages.forEach((p, idx) => {
+        const newPrice = parseFloat(document.getElementById(`edit-pkg-price-${idx}`).value);
+        const newDur = document.getElementById(`edit-pkg-dur-${idx}`).value.trim();
+        if (!isNaN(newPrice) && newPrice > 0) p.price = newPrice;
+        if (newDur) p.duration = newDur;
+      });
+      renderPackagesEditorTab();
+      renderCustomerPortal();
+      showToast('Package prices updated across Customer Portal & Back Office!');
+    }
+
+    function renderSettingsTab() {
+      document.getElementById('settings-active-atvs').textContent = getActiveFleetCapacity();
+      document.getElementById('settings-fleet-body').innerHTML = state.brands.map((b, idx) => `
+        <tr>
+          <td class="py-2.5 font-semibold text-slate-800">${b.name}</td>
+          <td class="py-2.5 font-bold">${b.totalAtvs}</td>
+          <td class="py-2.5">
+            <input type="number" min="0" max="${b.totalAtvs}" value="${b.maintenance}"
+              onchange="updateFleetMaintenance(${idx}, this.value)"
+              class="w-16 rounded-lg border border-stone-300 px-2 py-1 text-xs font-bold text-center" />
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function updateFleetMaintenance(idx, val) {
+      const num = Math.max(0, Math.min(state.brands[idx].totalAtvs, parseInt(val, 10) || 0));
+      state.brands[idx].maintenance = num;
+      renderSettingsTab();
+      renderTodayTab();
+      renderCustomerPortal();
+      showToast(`${state.brands[idx].name} maintenance updated. Live slot capacity is now ${getActiveFleetCapacity()} ATVs.`);
+    }
+
+    window.onload = function () {
+      renderCustomerPortal();
+    };
+  </script>
+</body>
+</html>
